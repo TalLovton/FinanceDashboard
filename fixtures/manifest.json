@@ -1,0 +1,18 @@
+{
+  "synthetic": true,
+  "asOf": "2026-12-15",
+  "coverage": [
+    "2026-09-15",
+    "2026-12-15"
+  ],
+  "timezone": "Asia/Jerusalem",
+  "sources": {
+    "B1": "bank.csv",
+    "C1": "card.xlsx"
+  },
+  "plannedIncomeAgorot": 1500000,
+  "savingsTargetAgorot": 300000,
+  "confirmedSavingsKind": "savings",
+  "deltaFile": "delta.csv",
+  "note": "Card cycle C1-12 is not yet settled. Both similar dining charges are real rows. Demo files use ILS. Results use agorot."
+}
