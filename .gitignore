@@ -221,3 +221,23 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Project: secrets and private data ---
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.claude/settings.local.json
+private/
+real-data/
+*.sqlite
+*.sqlite3
+# --- Node / CDK ---
+node_modules/
+dist/
+cdk.out/
+cdk.context.json
+# --- OS / editors ---
+.DS_Store
