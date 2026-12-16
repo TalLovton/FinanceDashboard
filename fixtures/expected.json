@@ -1,0 +1,30 @@
+{
+  "rows": 31,
+  "month": "2026-12",
+  "expense": 596000,
+  "priorComparable": 546000,
+  "changePct": 9.2,
+  "averageDaily": 39733,
+  "netCashflow": 654000,
+  "bankBalance": null,
+  "actualIncome": 1400000,
+  "plannedBudget": 1200000,
+  "remainingBudget": 604000,
+  "confirmedSavings": 200000,
+  "savingsGap": 100000,
+  "accountingSurplus": 804000,
+  "cardNet": 116000,
+  "topExpenseCount": 8,
+  "duplicatePairs": 1,
+  "subscriptionCount": 1,
+  "topIncreases": {
+    "dining": 30000,
+    "shopping": 15000,
+    "groceries": 5000
+  },
+  "afterDelta": {
+    "expense": 600000,
+    "remainingBudget": 600000,
+    "rows": 32
+  }
+}
