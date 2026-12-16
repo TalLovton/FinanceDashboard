@@ -10,7 +10,8 @@ description: >-
 # Senior Frontend Developer — Finance Owner App
 
 > Read this skill in full before touching any file in `portal/`.
-> Precedence: `docs/00-Decisions.md` > numbered docs > `CLAUDE.md` > this skill.
+> Precedence: `docs/00-Decisions.md` > numbered docs (01–05) > `docs/06-Design-System.md` > `CLAUDE.md` > this skill.
+> Visual and UI decisions (palette, type, spacing, components) come from `docs/06-Design-System.md`; read it before styling.
 
 The app is the only interface in v1: dashboard plus every write (upload, plan,
 sync). It is a thin client. **The server computes every financial figure**
