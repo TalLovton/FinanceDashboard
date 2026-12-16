@@ -1,41 +1,39 @@
 #!/bin/bash
-# Claude Code PreToolUse hook — require approval before reading sensitive files
-# PROJECT_RULES §3: sensitive files require explicit developer confirmation.
+# Claude Code PreToolUse hook (matcher: Read) — require approval before reading sensitive files.
+# CLAUDE.md: no personal credentials, account IDs or private records in the repo, logs or AI tools.
 #
 # Claude Code passes JSON on stdin for the Read tool:
-#   { "tool_name": "Read", "tool_input": { "path": "..." } }
-# Respond with JSON on stdout:
-#   { "decision": "allow" } or { "decision": "block", "reason": "..." }
+#   { "tool_name": "Read", "tool_input": { "file_path": "..." } }
+# Block: print { "decision": "block", "reason": "..." }. Allow: print nothing and exit 0.
 
 input=$(cat)
-path=$(echo "$input" | jq -r '.tool_input.path // empty' 2>/dev/null)
+path=$(echo "$input" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
 
-if [ -z "$path" ]; then
-  echo '{"decision":"allow"}'
-  exit 0
-fi
+[ -z "$path" ] && exit 0
 
-# Sensitive file patterns (PROJECT_RULES §3)
+# Templates are safe to read.
+case "$path" in
+  *.env.example|*.env.sample|*.env.template) exit 0 ;;
+esac
+
 SENSITIVE_PATTERNS=(
-  '\.env($|\.)'
-  'Secrets\.swift$'
-  'GoogleService-Info\.plist$'
-  '\.entitlements$'
-  'firestore\.rules$'
-  'Package\.resolved$'
+  '(^|/)\.env($|\.)'                                  # environment files
+  '(^|/)\.aws/'                                       # AWS CLI config and credentials
+  '(^|/)(credentials|secrets?)(\.[A-Za-z0-9]+)?$'     # credentials / secrets files
+  '\.(pem|key|p12|pfx)$'                              # private keys and certificates
+  '(^|/)cdk\.context\.json$'                          # CDK context caches account IDs
 )
 
 for pattern in "${SENSITIVE_PATTERNS[@]}"; do
   if echo "$path" | grep -qE "$pattern"; then
-    cat << EOF
+    cat << JSON
 {
   "decision": "block",
-  "reason": "⚠️ PROJECT RULE §3: '$path' is a sensitive file. You must state exactly what you intend to read or change and why, then wait for the developer to say 'yes, go ahead' before proceeding. Sensitive files: GoogleService-Info.plist, *.entitlements, Info.plist, firestore.rules, Package.resolved, .env, Secrets.swift, CHANGELOG.md."
+  "reason": "'$path' looks like a sensitive file (credentials, keys, env or account data). CLAUDE.md forbids personal credentials and account IDs in AI tools. State exactly what you need from it and why, then wait for the owner to say 'yes, go ahead'."
 }
-EOF
+JSON
     exit 0
   fi
 done
 
-echo '{"decision":"allow"}'
 exit 0

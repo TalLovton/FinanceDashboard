@@ -6,11 +6,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/block-git-writes.sh"
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-git-writes.sh"
           },
           {
             "type": "command",
-            "command": "bash .claude/hooks/pre-push-qa.sh"
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pre-push-qa.sh"
           }
         ]
       },
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash .claude/hooks/protect-sensitive-files.sh"
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/protect-sensitive-files.sh"
           }
         ]
       }

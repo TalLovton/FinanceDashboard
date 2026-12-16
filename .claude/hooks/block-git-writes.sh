@@ -1,6 +1,6 @@
 #!/bin/bash
 # Claude Code PreToolUse hook — block destructive git commands without explicit approval
-# PROJECT_RULES §7: git write commands require explicit developer approval.
+# CLAUDE.md: git write commands require explicit owner approval.
 #
 # Claude Code passes JSON on stdin:
 #   { "tool_name": "Bash", "tool_input": { "command": "..." } }
@@ -21,7 +21,7 @@ if echo "$command" | grep -qE "$PATTERN"; then
   cat << 'EOF'
 {
   "decision": "block",
-  "reason": "⛔ PROJECT RULE §7: This git write command requires explicit developer approval. Per PROJECT_RULES §7, the following commands must never run automatically: commit, push, merge, rebase, reset, stash, tag, checkout -b, branch -d. State the intended command and wait for the developer to say 'go ahead' or instruct you to run it."
+  "reason": "⛔ This git write command requires explicit owner approval. The following commands must never run automatically: commit, push, merge, rebase, reset, stash, tag, checkout -b, branch -d. State the intended command and wait for the owner to say 'go ahead' or instruct you to run it."
 }
 EOF
   exit 0
