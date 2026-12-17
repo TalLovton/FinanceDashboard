@@ -31,6 +31,16 @@ class StoredTransaction:
 
 
 @dataclass(frozen=True, slots=True)
+class PlanVersion:
+    """Planned net income P and fixed savings target S, effective from `effective_month` (YYYY-MM) onward."""
+
+    effective_month: str
+    planned_income_agorot: int
+    savings_target_agorot: int
+    allow_deficit: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class ReviewItem:
     id: str
     import_id: str | None
@@ -52,13 +62,16 @@ class TransactionRepository(Protocol):
     def find_weak_candidates(
         self, source_id: str, merchant_norm: str, txn_date: date, amount_agorot: int
     ) -> list[StoredTransaction]: ...
-    def set_duplicate_flag(self, ids: list[str]) -> None: ...
+    def replace_duplicate_flags(self, ids: list[str]) -> None:
+        """Flag exactly `ids` as duplicate candidates and clear the flag on every other row."""
+        ...
     def set_category(self, txn_id: str, category: str, origin: str) -> None: ...
     def get_by_id(self, txn_id: str) -> StoredTransaction | None: ...
 
 
 class ImportRepository(Protocol):
     def has_file(self, source_id: str, sha256: str) -> bool: ...
+    def list_import_ids(self) -> list[str]: ...
     def record_import(self, source_id: str, sha256: str, imported_at: datetime, counts: dict[str, int]) -> str: ...
     def add_review_item(self, item: ReviewItem) -> None: ...
     def list_review_items(self) -> list[ReviewItem]: ...
@@ -70,10 +83,15 @@ class RuleRepository(Protocol):
 
 
 class PlanRepository(Protocol):
-    """Stub: planned income and savings target per month. Implemented in M1c."""
+    """Plan versions by effective month; a version applies to its month and every later month."""
 
-    def get_plan(self, month: str) -> object | None: ...
+    def save_plan_version(self, version: PlanVersion) -> None: ...
+    def plan_for_month(self, month: str) -> PlanVersion | None: ...
 
 
 class LedgerRepository(TransactionRepository, ImportRepository, RuleRepository, Protocol):
     """Everything commit_import needs."""
+
+
+class SnapshotRepository(LedgerRepository, PlanRepository, Protocol):
+    """Everything build_snapshot reads."""

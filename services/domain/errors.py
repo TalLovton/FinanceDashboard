@@ -16,3 +16,7 @@ class FileImportError(Exception):
         super().__init__(f"{code}: {message_en}")
         self.code = code
         self.message_en = message_en
+
+
+class PlanError(ValueError):
+    """A savings-plan value is invalid (negative, too many decimals, or deficit without approval)."""

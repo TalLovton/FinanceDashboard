@@ -7,9 +7,9 @@ from datetime import date, datetime
 from pathlib import Path
 
 from services.domain.models import Kind, Status
-from services.domain.ports import HOUSEHOLD_ID, ReviewItem, StoredTransaction
+from services.domain.ports import HOUSEHOLD_ID, PlanVersion, ReviewItem, StoredTransaction
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -31,6 +31,11 @@ CREATE TABLE IF NOT EXISTS imports (
 CREATE TABLE IF NOT EXISTS review_items (
   id TEXT PRIMARY KEY, import_id TEXT, source_id TEXT NOT NULL, row_number INTEGER NOT NULL, reason TEXT NOT NULL,
   merchant_norm TEXT NOT NULL, txn_date TEXT NOT NULL, amount_agorot INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS plan_versions (
+  household_id TEXT NOT NULL, effective_month TEXT NOT NULL, planned_income_agorot INTEGER NOT NULL,
+  savings_target_agorot INTEGER NOT NULL, allow_deficit INTEGER NOT NULL,
+  PRIMARY KEY (household_id, effective_month)
 );
 CREATE TABLE IF NOT EXISTS merchant_rules (
   merchant_norm TEXT PRIMARY KEY, category TEXT NOT NULL, origin TEXT NOT NULL
@@ -67,6 +72,9 @@ class SqliteRepository:
         self._conn.execute("INSERT OR IGNORE INTO meta VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
         self._conn.commit()
         row = self._conn.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+        if int(row["value"]) == 1:  # v1 -> v2 only adds plan_versions, created above
+            self._conn.execute("UPDATE meta SET value=? WHERE key='schema_version'", (str(SCHEMA_VERSION),))
+            row = self._conn.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
         if int(row["value"]) != SCHEMA_VERSION:
             raise RuntimeError("Unsupported ledger schema version")
 
@@ -136,7 +144,8 @@ class SqliteRepository:
             (source_id, merchant_norm, txn_date.isoformat(), amount_agorot))
         return [_to_txn(r) for r in rows]
 
-    def set_duplicate_flag(self, ids: list[str]) -> None:
+    def replace_duplicate_flags(self, ids: list[str]) -> None:
+        self._conn.execute("UPDATE transactions SET duplicate_candidate=0 WHERE duplicate_candidate=1")
         self._conn.executemany("UPDATE transactions SET duplicate_candidate=1 WHERE id=?", [(i,) for i in ids])
 
     def set_category(self, txn_id: str, category: str, origin: str) -> None:
@@ -147,6 +156,9 @@ class SqliteRepository:
     def has_file(self, source_id: str, sha256: str) -> bool:
         return self._conn.execute("SELECT 1 FROM imports WHERE source_id=? AND file_sha256=?",
                                   (source_id, sha256)).fetchone() is not None
+
+    def list_import_ids(self) -> list[str]:
+        return [r["id"] for r in self._conn.execute("SELECT id FROM imports ORDER BY rowid")]
 
     def record_import(self, source_id: str, sha256: str, imported_at: datetime, counts: dict[str, int]) -> str:
         import_id = str(uuid.uuid4())
@@ -174,3 +186,21 @@ class SqliteRepository:
     def save_manual_rule(self, merchant_norm: str, category: str) -> None:
         self._conn.execute("INSERT INTO merchant_rules VALUES (?,?, 'manual') ON CONFLICT(merchant_norm) "
                            "DO UPDATE SET category=excluded.category, origin='manual'", (merchant_norm, category))
+
+    # PlanRepository
+    def save_plan_version(self, version: PlanVersion) -> None:
+        self._conn.execute(
+            "INSERT INTO plan_versions VALUES (?,?,?,?,?) ON CONFLICT(household_id, effective_month) DO UPDATE SET "
+            "planned_income_agorot=excluded.planned_income_agorot, savings_target_agorot=excluded.savings_target_agorot, "
+            "allow_deficit=excluded.allow_deficit",
+            (HOUSEHOLD_ID, version.effective_month, version.planned_income_agorot, version.savings_target_agorot,
+             int(version.allow_deficit)))
+
+    def plan_for_month(self, month: str) -> PlanVersion | None:
+        r = self._conn.execute(
+            "SELECT * FROM plan_versions WHERE household_id=? AND effective_month<=? "
+            "ORDER BY effective_month DESC LIMIT 1", (HOUSEHOLD_ID, month)).fetchone()
+        if r is None:
+            return None
+        return PlanVersion(r["effective_month"], r["planned_income_agorot"], r["savings_target_agorot"],
+                           bool(r["allow_deficit"]))

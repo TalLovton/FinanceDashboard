@@ -94,3 +94,36 @@ def preview_of(rows: list[ParsedRow], source: Source = C1, sha: str = "x"):
     from services.domain.models import ImportPreview
 
     return ImportPreview(source.id, sha, len(rows), tuple(rows), (), tuple(rows[:10]), 0, 0, None)
+
+
+# ---- M1c helpers -----------------------------------------------------------------------------
+import json as _json  # noqa: E402
+
+EXPECTED = _json.loads((FIXTURES / "expected.json").read_text(encoding="utf-8"))
+MANIFEST = _json.loads((FIXTURES / "manifest.json").read_text(encoding="utf-8"))
+AS_OF = date.fromisoformat(MANIFEST["asOf"])
+COVERAGE_RANGE = tuple(date.fromisoformat(d) for d in MANIFEST["coverage"])
+COVERAGE = {"B1": COVERAGE_RANGE, "C1": COVERAGE_RANGE}
+MONTH = EXPECTED["month"]
+
+
+def load_fixtures(repo, clock, *, delta: bool = False) -> None:
+    """Import both base fixtures (and optionally delta.csv) into `repo`."""
+    from services.domain.ledger import commit_import
+
+    for name in ("bank.csv", "card.xlsx"):
+        commit_import(fixture_preview(name), repo, clock)
+    if delta:
+        commit_import(fixture_preview(MANIFEST["deltaFile"]), repo, clock)
+
+
+@pytest.fixture
+def loaded(repo, clock):
+    load_fixtures(repo, clock)
+    return repo
+
+
+def manifest_plan():
+    from services.domain.ports import PlanVersion
+
+    return PlanVersion("2026-09", MANIFEST["plannedIncomeAgorot"], MANIFEST["savingsTargetAgorot"], False)

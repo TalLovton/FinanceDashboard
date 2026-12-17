@@ -8,6 +8,7 @@ from datetime import datetime
 from services.domain.categorize import Category, normalize_merchant, resolve_category
 from services.domain.models import ImportPreview, Kind, ParsedRow
 from services.domain.ports import LedgerRepository, ReviewItem, StoredTransaction
+from services.domain.warnings import recompute_duplicate_flags
 
 DEFAULT_EXTERNAL_CARD_ALIASES = ("מקס איט פיננסי",)
 
@@ -50,17 +51,6 @@ def _classify(row: ParsedRow, norm: str, repo: LedgerRepository, cfg: ExternalCa
         rule = repo.get_rule(norm)
     cat, origin = resolve_category(manual=manual, source_category=row.source_category, rule=rule)
     return kind, cat.value, origin
-
-
-def _flag_duplicates(repo: LedgerRepository, txn: StoredTransaction) -> None:
-    if txn.kind != Kind.EXPENSE:
-        return
-    twins = [
-        t for t in repo.find_weak_candidates(txn.source_id, txn.merchant_norm, txn.txn_date, txn.amount_agorot)
-        if t.source_ref_hash != txn.source_ref_hash and t.kind == Kind.EXPENSE
-    ]
-    if twins:
-        repo.set_duplicate_flag([txn.id, *[t.id for t in twins]])
 
 
 def commit_import(
@@ -111,8 +101,8 @@ def commit_import(
                 status=row.status, cycle=row.cycle, revision=1, import_id=import_id,
             )
             repo.insert(txn)
-            _flag_duplicates(repo, txn)
             new += 1
+        recompute_duplicate_flags(repo)
         repo.record_import(preview.source_id, preview.file_sha256, clock(),
                            {"new": new, "updated": updated, "unchanged": unchanged,
                             "rejected": rejected, "pending_review": pending})
