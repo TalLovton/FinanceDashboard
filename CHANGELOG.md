@@ -87,3 +87,15 @@ Entries are append-only. Newest at the end.
 ### Not verified
 - Widths/themes/keyboard pass by eye, and a live run against the local API (all tests use a mocked `fetch`).
 
+
+---
+
+## [2026-12-17] — DynamoDB adapter and Lambda handlers (M4a, Phase: P2)
+
+### Added
+- `DynamoRepository`, versioned `ProjectionStore`, `DynamoOwnerStore`, S3/local `ObjectStore` and `docs/contracts/dynamodb-keys.md`, so the ledger can run on one DynamoDB table with the same behaviour as SQLite (shared parity tests on moto).
+- Owner, Ingest and Bank Sync Lambda handlers, env-only config, and `scripts/package_lambdas.sh`, so M4b can deploy them without code changes. Bank Sync stays disabled by default.
+- Cognito claims policy with an owner allowlist (401 for invalid claims, 403 for a valid token not on the list), closing the M2 gap.
+
+### Changed
+- `OwnerStore` is now behind `OwnerStorePort` and returns dataclasses; `create_app` accepts a backend. `boto3` (runtime) and `moto` (dev) are the only new dependencies.

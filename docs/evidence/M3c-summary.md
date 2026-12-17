@@ -72,4 +72,4 @@ Grep over `pages`, `hooks`, `components`, `design-system/{shell,patterns,charts}
 3. Report "M3c ready" to the Team Lead; P2 is complete after the smoke passes.
 
 ## Owner smoke
-_Not run yet._
+Approved by the owner on 2026-12-17 ("smoke approve"). API and portal were started locally as in `M3c-smoke.md`; per-step results (widths, keyboard pass) were not itemised by the owner, so none are claimed here beyond the approval.

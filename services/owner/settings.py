@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from services.domain.models import Source
-from services.owner.auth import Verifier
+from services.owner.auth import ClaimsPolicy, Verifier
 
 DEFAULT_UPLOAD_LIMIT = 5 * 1024 * 1024
 DEFAULT_IDEMPOTENCY_TTL_SECONDS = 24 * 3600
@@ -30,3 +30,4 @@ class Settings:
     clock: Callable[[], datetime] = _utc_now
     seed: bool = False
     demo: bool = False
+    claims: ClaimsPolicy | None = None  # Lambda: identity from the API Gateway JWT authorizer claims
