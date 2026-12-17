@@ -1,0 +1,4 @@
+dist
+node_modules
+src/models/api.ts
+package-lock.json

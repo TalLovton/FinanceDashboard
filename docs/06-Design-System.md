@@ -1,6 +1,6 @@
 # 06 · Design System — "Sand & Forest"
 
-Version: 1.0 · Date: 2026-12-16 · Owner: Development Team Lead · Status: **Approved by Tal 2026-12-16** (items marked [A] still to verify during DS-0..DS-4)
+Version: 1.2 · Date: 2026-12-17 · Owner: Development Team Lead · Status: **Approved by Tal 2026-12-16** (items marked [A] still to verify during DS-0..DS-4)
 Target location in repo: `docs/06-Design-System.md` (Claude Code copies it in when the task is approved).
 Precedence: `docs/00-Decisions.md` > numbered docs (01–05) > **this file** > `CLAUDE.md` > skills.
 
@@ -46,7 +46,7 @@ All text pairs below were computed against WCAG 2.x contrast formula **[V]** (ra
 | `bg.surface` | `#FFFDF9` | `#221F1A` | Cards, panels, dialogs | — |
 | `bg.subtle` | `#EDE6DA` | `#2C2822` | Progress tracks, hover rows, chips | — |
 | `border.default` | `#E7DFD2` | `#35302A` | Card and divider lines (decorative) | — |
-| `border.input` | `#8F8372` | `#7A7062` | Form controls (needs ≥3:1) | 3.65 / [A] check |
+| `border.input` | `#8F8372` | `#7A7062` | Form controls (needs ≥3:1) | 3.65 / 3.38 on surface, 3.75 on canvas **[V]** |
 | `text.primary` | `#2B2620` | `#F1ECE3` | Body, figures | 14.76 / 13.96 |
 | `text.secondary` | `#6B6156` | `#ABA294` | Labels, captions, helper | 5.96 / 6.51 |
 | `text.disabled` | `#A39A8D` | `#6E665B` | Disabled only (exempt from AA) | 2.73 |
@@ -55,7 +55,7 @@ All text pairs below were computed against WCAG 2.x contrast formula **[V]** (ra
 | `focus.ring` | `#2F5F8A` | `#8DB6DD` | 2px focus ring + 2px offset | 5.97 / 8.57 |
 | `status.success` | `#23574A` | `#7CC4AE` | Saved, imported, on target | 8.16 / 8.10 |
 | `status.warning` | `#A8431E` | `#E8875E` | Needs attention, overrun | 5.93 / 6.30 |
-| `status.warningText` | `#8A3516` | `#F0A07E` | Warning titles on `warning.bg` | 7.95 / [A] |
+| `status.warningText` | `#8A3516` | `#F0A07E` | Warning titles on `warning.bg` | 7.16 (on warning.bg) / 6.94 **[V]** |
 | `status.warning.bg` | `#FBEFE8` | `#3A2419` | Warning banner fill | — |
 | `status.error` | `#B3261E` | `#F2877E` | Failures, validation | 6.43 / 6.68 |
 | `status.info` | `#2F5F8A` | `#8DB6DD` | Neutral notices, stale data | 6.61 / 7.72 |
@@ -267,7 +267,7 @@ scripts/check-design-tokens.sh         consistency check (below)
 |---|---|---|
 | R1 | shadcn/Radix RTL: some components (Select, DropdownMenu, Slider) may need manual `dir` handling | [A] verify in DS-1 |
 | R2 | Recharts has no native RTL; axis/legend/tooltip placement handled in wrappers | [A] verify in DS-3 |
-| R3 | Dark-mode contrast for `border.input` and `warningText` not yet measured | to verify in DS-0 |
+| R3 | Dark-mode contrast for `border.input` (3.38:1 on surface, 3.75:1 on canvas) and `warningText` (6.94:1 on `warning.bg`) | **[V]** measured 2026-12-17, both pass |
 | R4 | Rubik variable font weight ~ size cost; subset to Hebrew + Latin | [P] |
 | R5 | Spend-neutral color may feel unusual to users used to red/green; mitigated by explicit labels | design choice |
 | Q1 | Scope: implement ≈24 components now, others documented as backlog; Storybook + visual regression deferred to M5 | **awaiting Tal** (assumed yes) |

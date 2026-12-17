@@ -1,0 +1,232 @@
+/*
+ * Design tokens, "Sand & Forest" (docs/06-Design-System.md §2-5).
+ * Tier 1 primitives -> tier 2 semantic (light + .dark) -> tier 3 component knobs.
+ * This is the ONLY file that may contain colour literals.
+ */
+
+:root {
+  /* ---- Tier 1 · primitives (never used in components) ---- */
+  --sand-50: #fffdf9;
+  --sand-100: #f5f1ea;
+  --sand-200: #ede6da;
+  --sand-300: #e7dfd2;
+  --sand-500: #8f8372;
+  --sand-600: #6b6156;
+  --sand-900: #2b2620;
+  --forest-700: #23574a;
+  --forest-300: #7cc4ae;
+  --blue-700: #2f5f8a;
+  --blue-300: #8db6dd;
+  --terracotta-700: #a8431e;
+  --terracotta-800: #8a3516;
+  --terracotta-50: #fbefe8;
+  --red-700: #b3261e;
+  --white: #ffffff;
+
+  /* ---- Tier 2 · semantic, light ---- */
+  --color-bg-canvas: #f5f1ea;
+  --color-bg-surface: #fffdf9;
+  --color-bg-subtle: #ede6da;
+  --color-border-default: #e7dfd2;
+  --color-border-input: #8f8372;
+  --color-text-primary: #2b2620;
+  --color-text-secondary: #6b6156;
+  --color-text-disabled: #a39a8d;
+  --color-brand-primary: #23574a;
+  --color-brand-on-primary: #ffffff;
+  --color-focus-ring: #2f5f8a;
+  --color-status-success: #23574a;
+  --color-status-warning: #a8431e;
+  --color-status-warning-text: #8a3516;
+  --color-status-warning-bg: #fbefe8;
+  --color-status-error: #b3261e;
+  --color-status-on-error: #ffffff;
+  --color-status-info: #2f5f8a;
+
+  --color-fin-expense: var(--color-text-primary);
+  --color-fin-income: #2f5f8a;
+  --color-fin-savings: #23574a;
+  --color-fin-overrun: var(--color-status-warning);
+  --color-fin-planned: var(--color-text-secondary);
+
+  --cat-1: #23574a;
+  --cat-2: #2f5f8a;
+  --cat-3: #8a6d1f;
+  --cat-4: #3e7c8c;
+  --cat-5: #7a4e8c;
+  --cat-6: #8c5a3c;
+  --cat-7: #5c6b2e;
+  --cat-8: #6b6156;
+
+  --scrim: rgb(43 38 32 / 0.4);
+
+  /* ---- Tier 3 · component knobs and scales ---- */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-full: 9999px;
+
+  --elev-1: 0 1px 2px rgb(43 38 32 / 0.05);
+  --elev-2: 0 4px 16px rgb(43 38 32 / 0.06);
+  --elev-3: 0 12px 32px rgb(43 38 32 / 0.12);
+
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --touch-min: 44px;
+  --card-padding: 20px;
+  --kpi-value-size: 30px;
+}
+
+.dark {
+  --color-bg-canvas: #171511;
+  --color-bg-surface: #221f1a;
+  --color-bg-subtle: #2c2822;
+  --color-border-default: #35302a;
+  --color-border-input: #7a7062;
+  --color-text-primary: #f1ece3;
+  --color-text-secondary: #aba294;
+  --color-text-disabled: #6e665b;
+  --color-brand-primary: #7cc4ae;
+  --color-brand-on-primary: #171511;
+  --color-focus-ring: #8db6dd;
+  --color-status-success: #7cc4ae;
+  --color-status-warning: #e8875e;
+  --color-status-warning-text: #f0a07e;
+  --color-status-warning-bg: #3a2419;
+  --color-status-error: #f2877e;
+  --color-status-on-error: #171511;
+  --color-status-info: #8db6dd;
+
+  --color-fin-income: #8db6dd;
+  --color-fin-savings: #7cc4ae;
+
+  --cat-1: #7cc4ae;
+  --cat-2: #8db6dd;
+  --cat-3: #d9b65e;
+  --cat-4: #7fc0cc;
+  --cat-5: #c39bd3;
+  --cat-6: #d49a78;
+  --cat-7: #afc07a;
+  --cat-8: #aba294;
+
+  --scrim: rgb(0 0 0 / 0.4);
+
+  /* Dark mode: no shadows, borders and lighter surfaces do the work (06 §5). */
+  --elev-1: none;
+  --elev-2: none;
+  --elev-3: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+}
+
+/* ---- Tailwind v4 mapping: semantic tokens become utilities ---- */
+@theme inline {
+  --color-*: initial; /* drop Tailwind's default palette: components can only use semantic colours */
+
+  --color-canvas: var(--color-bg-canvas);
+  --color-surface: var(--color-bg-surface);
+  --color-subtle: var(--color-bg-subtle);
+  --color-line: var(--color-border-default);
+  --color-line-input: var(--color-border-input);
+  --color-fg: var(--color-text-primary);
+  --color-fg-muted: var(--color-text-secondary);
+  --color-fg-disabled: var(--color-text-disabled);
+  --color-brand: var(--color-brand-primary);
+  --color-on-brand: var(--color-brand-on-primary);
+  --color-ring: var(--color-focus-ring);
+  --color-success: var(--color-status-success);
+  --color-warning: var(--color-status-warning);
+  --color-warning-fg: var(--color-status-warning-text);
+  --color-warning-bg: var(--color-status-warning-bg);
+  --color-danger: var(--color-status-error);
+  --color-on-danger: var(--color-status-on-error);
+  --color-info: var(--color-status-info);
+  --color-expense: var(--color-fin-expense);
+  --color-income: var(--color-fin-income);
+  --color-savings: var(--color-fin-savings);
+  --color-overrun: var(--color-fin-overrun);
+  --color-planned: var(--color-fin-planned);
+  --color-scrim: var(--scrim);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-chart-1: var(--cat-1);
+  --color-chart-2: var(--cat-2);
+  --color-chart-3: var(--cat-3);
+  --color-chart-4: var(--cat-4);
+  --color-chart-5: var(--cat-5);
+  --color-chart-6: var(--cat-6);
+  --color-chart-7: var(--cat-7);
+  --color-chart-8: var(--cat-8);
+
+  --font-sans: "Rubik Variable", system-ui, sans-serif;
+
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-full: var(--r-full);
+
+  --shadow-1: var(--elev-1);
+  --shadow-2: var(--elev-2);
+  --shadow-3: var(--elev-3);
+
+  --breakpoint-sm: 360px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+
+  --text-display: 32px;
+  --text-display--line-height: 40px;
+  --text-h1: 28px;
+  --text-h1--line-height: 36px;
+  --text-h2: 22px;
+  --text-h2--line-height: 30px;
+  --text-h3: 18px;
+  --text-h3--line-height: 26px;
+  --text-h4: 16px;
+  --text-h4--line-height: 24px;
+  --text-h5: 14px;
+  --text-h5--line-height: 20px;
+  --text-body: 16px;
+  --text-body--line-height: 26px;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 22px;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-caption: 13px;
+  --text-caption--line-height: 18px;
+  --text-micro: 12px;
+  --text-micro--line-height: 16px;
+  --text-kpi: 30px;
+  --text-kpi--line-height: 36px;
+
+  --ease-standard: var(--easing-standard);
+}
+
+/* ---- Base ---- */
+body {
+  background: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+  font-family: "Rubik Variable", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 26px;
+  letter-spacing: 0;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}

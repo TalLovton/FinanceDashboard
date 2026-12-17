@@ -1,0 +1,94 @@
+/**
+ * The only module that calls `fetch`. Sends the bearer token from the auth stub, an Idempotency-Key on writes and
+ * If-Match on edits, and turns the API error envelope into an ApiError that exposes the traceId.
+ * Nothing here logs request or response content.
+ */
+
+export interface AuthProvider {
+  getAccessToken(): string | null;
+}
+
+/** Local-mode stub: no token. Real Cognito wiring replaces this later; never read a secret from VITE_*. */
+export const anonymousAuth: AuthProvider = { getAccessToken: () => null };
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly traceId: string | undefined;
+
+  constructor(status: number, code: string, message: string, traceId?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.traceId = traceId;
+  }
+}
+
+export interface RequestOptions {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  query?: Record<string, string | number | boolean | undefined>;
+  body?: unknown;
+  formData?: FormData;
+  /** Reuse the same key when retrying one user action. */
+  idempotencyKey?: string;
+  /** Current revision of the record being edited. */
+  ifMatch?: number;
+  signal?: AbortSignal;
+}
+
+export interface HttpClient {
+  request<T>(path: string, opts?: RequestOptions): Promise<T>;
+}
+
+export function newIdempotencyKey(): string {
+  return crypto.randomUUID();
+}
+
+function isErrorEnvelope(v: unknown): v is { error: { code: string; message: string; traceId: string } } {
+  if (typeof v !== "object" || v === null || !("error" in v)) return false;
+  const e = (v as { error: unknown }).error;
+  return typeof e === "object" && e !== null && "code" in e && "message" in e;
+}
+
+async function toApiError(res: Response): Promise<ApiError> {
+  const traceHeader = res.headers.get("X-Trace-Id") ?? undefined;
+  try {
+    const body: unknown = await res.json();
+    if (isErrorEnvelope(body)) {
+      return new ApiError(res.status, body.error.code, body.error.message, body.error.traceId ?? traceHeader);
+    }
+  } catch {
+    // Not JSON: fall through to a generic error.
+  }
+  return new ApiError(res.status, "UNKNOWN", "Request failed", traceHeader);
+}
+
+export function createHttpClient(
+  baseUrl: string = import.meta.env.VITE_API_BASE_URL ?? "",
+  auth: AuthProvider = anonymousAuth,
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+): HttpClient {
+  return {
+    async request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+      const url = new URL(path, baseUrl || window.location.origin);
+      for (const [k, v] of Object.entries(opts.query ?? {})) {
+        if (v !== undefined) url.searchParams.set(k, String(v));
+      }
+      const headers = new Headers({ Accept: "application/json" });
+      const token = auth.getAccessToken();
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+      if (opts.idempotencyKey) headers.set("Idempotency-Key", opts.idempotencyKey);
+      if (opts.ifMatch !== undefined) headers.set("If-Match", String(opts.ifMatch));
+      let body: BodyInit | undefined;
+      if (opts.formData) body = opts.formData;
+      else if (opts.body !== undefined) {
+        headers.set("Content-Type", "application/json");
+        body = JSON.stringify(opts.body);
+      }
+      const res = await fetchImpl(url, { method: opts.method ?? "GET", headers, body, signal: opts.signal ?? null });
+      if (!res.ok) throw await toApiError(res);
+      return (await res.json()) as T; // shape is validated at the typed endpoint wrappers
+    },
+  };
+}
