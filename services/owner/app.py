@@ -5,7 +5,6 @@ import logging
 import os
 import re
 import secrets
-import sqlite3
 import time
 from dataclasses import replace
 from datetime import date
@@ -18,22 +17,22 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from services.adapters.sqlite_repo import SqliteRepository
+from services.adapters.projection_store import ALL
 from services.domain import plan as plan_mod
 from services.domain.categorize import Category, apply_manual_override
 from services.domain.errors import FileImportError, PlanError
-from services.domain.ledger import commit_import
 from services.domain.models import SourceKind
 from services.domain.periods import month_key
 from services.domain.snapshot import SnapshotFilters, build_snapshot
 from services.imports.preview import build_preview
 from services.owner import schemas as sc
 from services.owner.auth import FakeVerifier, Owner, current_owner_factory
+from services.owner.backend import Backend, sqlite_backend
 from services.owner.errors import ApiError, error_response, http_code
 from services.owner.idempotency import require_key, run_idempotent
 from services.owner.paging import PAGE_SIZE, decode_cursor, encode_cursor
 from services.owner.settings import Settings
-from services.owner.store import OwnerStore
+from services.ingest.pipeline import Deps, commit_preview, publish_projection
 
 access_log = logging.getLogger("owner.access")
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,20 +49,15 @@ def _only(*codes: int) -> dict:
     return {c: ERRORS[c] for c in codes}
 
 
-def create_app(settings: Settings) -> FastAPI:
-    conn = sqlite3.connect(str(settings.db_path) if settings.db_path else ":memory:", isolation_level=None,
-                           check_same_thread=False)
-    repo = SqliteRepository(conn)
-    store = OwnerStore(conn, settings.staging_dir)
-    if settings.seed:
-        from services.owner.demo import seed_demo
-
-        seed_demo(repo, settings)
+def create_app(settings: Settings, backend: Backend | None = None) -> FastAPI:
+    backend = backend or sqlite_backend(settings)
+    repo, store, projection = backend.repo, backend.store, backend.projection
 
     app = FastAPI(title="Household Finance Owner API", version="1.0.0", docs_url=None, redoc_url=None,
                   openapi_url=None)
-    app.state.settings, app.state.repo, app.state.store = settings, repo, store
-    owner_dep = current_owner_factory(lambda request: request.app.state.settings.verifier)
+    app.state.settings, app.state.repo, app.state.store, app.state.backend = settings, repo, store, backend
+    owner_dep = current_owner_factory(lambda request: request.app.state.settings.verifier,
+                                      lambda request: request.app.state.settings.claims)
     OwnerDep = Annotated[Owner, Depends(owner_dep)]
 
     # ---- cross-cutting -------------------------------------------------------------------------------
@@ -107,6 +101,18 @@ def create_app(settings: Settings) -> FastAPI:
         return build_snapshot(repo, settings.as_of(), month, SnapshotFilters(source_id), sources=settings.sources,
                               coverage=settings.coverage, demo=settings.demo)
 
+    def served_snapshot(month: str, source_id: str | None) -> dict:
+        """Cloud: the page of the CURRENT projection version (never a mix). Local, or nothing published yet: built on demand."""
+        if projection is None or projection.current_version() is None:
+            return snapshot(month, source_id)
+        page = projection.read(month, source_id or ALL)
+        if page is None:
+            raise ApiError(404, "MONTH_NOT_AVAILABLE", "No data is published for this month.")
+        return page
+
+    def pipeline_deps() -> Deps:
+        return Deps(repo, settings.sources, settings.coverage, settings.as_of, settings.clock, projection, settings.demo)
+
     def txn_out(t) -> sc.TransactionOut:
         return sc.TransactionOut(
             id=t.id, sourceId=t.source_id, date=t.txn_date.isoformat(), kind=t.kind.value, merchant=t.merchant_alias,
@@ -135,7 +141,7 @@ def create_app(settings: Settings) -> FastAPI:
         current = month_key(settings.as_of())
         if month is not None and month > current:
             raise ApiError(422, "FUTURE_MONTH", "The dashboard is not available for a future month.")
-        snap = snapshot(month or current, source_id)
+        snap = served_snapshot(month or current, source_id)
         if version is not None and version != snap["dataVersion"]:
             raise ApiError(409, "VERSION_MISMATCH", "The data changed since the version you hold.")
         return JSONResponse(snap)
@@ -248,8 +254,9 @@ def create_app(settings: Settings) -> FastAPI:
                 raise ApiError(422, "PARTIAL_NOT_ALLOWED", "The file has row errors; set allowPartial to import the rest.")
             job = store.create_job(settings.clock())
             try:
-                result = commit_import(p, repo, settings.clock)
-                version = snapshot(month_key(settings.as_of()))["dataVersion"]
+                result = commit_preview(pipeline_deps(), p)
+                version = (publish_projection(pipeline_deps()) if projection and not result.skipped_duplicate_file
+                           else snapshot(month_key(settings.as_of()))["dataVersion"])
             except Exception:
                 store.finish_job(job, "failed", None, None, "COMMIT_FAILED")
                 raise
@@ -265,12 +272,11 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/v1/jobs/{id}", response_model=sc.JobOut, responses=_only(401, 404), summary="Job status")
     async def get_job(id: str, _: OwnerDep):
-        row = store.get_job(id)
-        if row is None:
+        job = store.get_job(id)
+        if job is None:
             raise ApiError(404, "JOB_NOT_FOUND", "Unknown job.")
-        return sc.JobOut(jobId=row["id"], status=row["status"], stage=row["stage"], dataVersion=row["data_version"],
-                         counts=sc.JobCounts(**json.loads(row["counts"])) if row["counts"] else None,
-                         errorCode=row["error_code"])
+        return sc.JobOut(jobId=job.id, status=job.status, stage=job.stage, dataVersion=job.data_version,
+                         counts=sc.JobCounts(**job.counts) if job.counts else None, errorCode=job.error_code)
 
     @app.post("/v1/sync", responses=_only(401, 409), summary="Bank sync (disabled in v1)")
     async def sync(_: OwnerDep):

@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 
 from services.owner.errors import ApiError
 from services.owner.settings import Settings
-from services.owner.store import OwnerStore
+from services.owner.store import OwnerStorePort
 
 
 def require_key(key: str | None) -> str:
@@ -16,15 +16,15 @@ def require_key(key: str | None) -> str:
     return key
 
 
-def run_idempotent(store: OwnerStore, settings: Settings, key: str, method: str, path: str, body: dict,
+def run_idempotent(store: OwnerStorePort, settings: Settings, key: str, method: str, path: str, body: dict,
                    handler: Callable[[], tuple[int, dict]]) -> JSONResponse:
     request_hash = hashlib.sha256(json.dumps([method, path, body], sort_keys=True).encode()).hexdigest()
     now = int(settings.clock().timestamp())
-    row = store.get_idempotent(key, now)
-    if row is not None:
-        if row["request_hash"] != request_hash:
+    record = store.get_idempotent(key, now)
+    if record is not None:
+        if record.request_hash != request_hash:
             raise ApiError(409, "IDEMPOTENCY_MISMATCH", "This Idempotency-Key was used for a different request.")
-        return JSONResponse(json.loads(row["response"]), status_code=row["status"])
+        return JSONResponse(record.response, status_code=record.status)
     status, payload = handler()
     store.put_idempotent(key, request_hash, status, payload, now + settings.idempotency_ttl_seconds)
     return JSONResponse(payload, status_code=status)

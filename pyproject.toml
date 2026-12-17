@@ -5,6 +5,7 @@ description = "Private household finance: deterministic domain, imports, adapter
 requires-python = ">=3.12"
 # Runtime dependencies are added by later milestones (D12: FastAPI + Mangum for services/owner).
 dependencies = [
+    "boto3>=1.45.2",
     "fastapi>=0.168.1",
     "mangum>=0.22.0",
     "openpyxl>=3.1.5",
@@ -15,6 +16,7 @@ dependencies = [
 dev = [
     "httpx>=0.29.0",
     "jsonschema>=4.26.0",
+    "moto[dynamodb,s3]>=5.2.7",
     "pytest",
     "uvicorn>=0.58.0",
 ]
