@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./design-system/variants.css";
+@import "./design-system/fonts.css";
+@import "./design-system/tokens.css";
+
+@custom-variant dark (&:is(.dark *));
