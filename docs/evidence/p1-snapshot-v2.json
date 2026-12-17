@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 1,
+  "algorithmVersion": "m1c-1",
+  "dataVersion": "f4430685abb9e39a",
+  "asOf": "2026-12-15",
+  "month": "2026-12",
+  "demo": true,
+  "filters": {
+    "sourceId": null
+  },
+  "coverage": {
+    "start": "2026-09-15",
+    "end": "2026-12-15",
+    "partial": false,
+    "window": {
+      "start": "2026-12-01",
+      "end": "2026-12-15",
+      "days": 15,
+      "closed": false
+    },
+    "priorWindow": {
+      "start": "2026-11-01",
+      "end": "2026-11-15",
+      "days": 15,
+      "closed": false
+    },
+    "comparisonWindow": {
+      "start": "2026-12-01",
+      "end": "2026-12-15",
+      "days": 15,
+      "closed": false
+    },
+    "comparisonCut": false
+  },
+  "scope": {
+    "kpis.expense": "household",
+    "kpis.priorComparable": "household",
+    "kpis.changePctTenths": "household",
+    "kpis.averageDaily": "household",
+    "kpis.cardNet": "household",
+    "kpis.netCashflow": "household",
+    "kpis.bankBalance": "household",
+    "kpis.actualIncome": "household",
+    "kpis.topExpenseCount": "household",
+    "plan": "household",
+    "categoryBreakdown": "household",
+    "warnings": "household",
+    "topExpenses": "household",
+    "trend": "household"
+  },
+  "kpis": {
+    "expense": 600000,
+    "priorComparable": 546000,
+    "changePctTenths": 99,
+    "averageDaily": 40000,
+    "netCashflow": 654000,
+    "bankBalance": null,
+    "actualIncome": 1400000,
+    "cardNet": 120000,
+    "topExpenseCount": 9
+  },
+  "plan": {
+    "plannedIncome": 1500000,
+    "savingsTarget": 300000,
+    "allowDeficit": false,
+    "effectiveMonth": "2026-09",
+    "plannedBudget": 1200000,
+    "remainingBudget": 600000,
+    "overspend": false,
+    "confirmedSavings": 200000,
+    "savingsGap": 100000,
+    "actualIncome": 1400000,
+    "incomeVsPlan": -100000,
+    "accountingSurplus": 800000,
+    "configured": true
+  },
+  "categoryBreakdown": [
+    {
+      "category": "housing",
+      "amountAgorot": 480000,
+      "pctTenths": 800
+    },
+    {
+      "category": "dining",
+      "amountAgorot": 40000,
+      "pctTenths": 67
+    },
+    {
+      "category": "groceries",
+      "amountAgorot": 35000,
+      "pctTenths": 58
+    },
+    {
+      "category": "shopping",
+      "amountAgorot": 25000,
+      "pctTenths": 42
+    },
+    {
+      "category": "transport",
+      "amountAgorot": 10000,
+      "pctTenths": 17
+    },
+    {
+      "category": "subscriptions",
+      "amountAgorot": 6000,
+      "pctTenths": 10
+    },
+    {
+      "category": "other",
+      "amountAgorot": 4000,
+      "pctTenths": 7
+    }
+  ],
+  "warnings": {
+    "state": "ok",
+    "duplicatePairs": 1,
+    "duplicates": [
+      {
+        "transactionIds": [
+          "6c216cac-9ac2-4c60-9b72-a48e82433492",
+          "e7bbbdce-70e8-4bfa-ad46-2d1e2dcc2d5c"
+        ],
+        "sourceId": "C1",
+        "merchant": "מסעדת הדגמה",
+        "date": "2026-12-08",
+        "amountAgorot": 20000
+      }
+    ],
+    "subscriptionCount": 1,
+    "subscriptions": [
+      {
+        "sourceId": "C1",
+        "merchantNorm": "שירות דיגיטלי",
+        "merchant": "שירות דיגיטלי",
+        "amountAgorot": 6000,
+        "occurrences": 3,
+        "dates": [
+          "2026-10-02",
+          "2026-11-02",
+          "2026-12-02"
+        ],
+        "transactionIds": [
+          "06df2c3c-3531-4984-a1d6-c2331ce592cb",
+          "f117350e-55d2-4b06-a845-cf1b2c6a02aa",
+          "097c7d29-f753-49a6-84b5-034a59585cb2"
+        ],
+        "confidence": "high"
+      }
+    ],
+    "topIncreases": [
+      {
+        "category": "dining",
+        "deltaAgorot": 30000,
+        "isNew": false,
+        "pctTenths": 3000
+      },
+      {
+        "category": "shopping",
+        "deltaAgorot": 15000,
+        "isNew": false,
+        "pctTenths": 1500
+      },
+      {
+        "category": "groceries",
+        "deltaAgorot": 5000,
+        "isNew": false,
+        "pctTenths": 167
+      }
+    ]
+  },
+  "topExpenses": [
+    {
+      "id": "1b38a08c-c826-4c03-a7d0-e24422c0b34f",
+      "date": "2026-12-02",
+      "merchant": "שכירות",
+      "category": "housing",
+      "sourceId": "B1",
+      "kind": "expense",
+      "amountAgorot": 450000,
+      "duplicateCandidate": false
+    },
+    {
+      "id": "be4df86f-9421-41bd-a663-90c5973ade27",
+      "date": "2026-12-05",
+      "merchant": "מכולת",
+      "category": "groceries",
+      "sourceId": "C1",
+      "kind": "expense",
+      "amountAgorot": 40000,
+      "duplicateCandidate": false
+    },
+    {
+      "id": "c438146c-c1ab-41ff-9696-8bd83dcb1496",
+      "date": "2026-12-03",
+      "merchant": "חשמל",
+      "category": "housing",
+      "sourceId": "B1",
+      "kind": "expense",
+      "amountAgorot": 30000,
+      "duplicateCandidate": false
+    },
+    {
+      "id": "f6949806-3b7f-4211-a0c7-2098c472c386",
+      "date": "2026-12-09",
+      "merchant": "חנות",
+      "category": "shopping",
+      "sourceId": "C1",
+      "kind": "expense",
+      "amountAgorot": 25000,
+      "duplicateCandidate": false
+    },
+    {
+      "id": "6c216cac-9ac2-4c60-9b72-a48e82433492",
+      "date": "2026-12-08",
+      "merchant": "מסעדת הדגמה",
+      "category": "dining",
+      "sourceId": "C1",
+      "kind": "expense",
+      "amountAgorot": 20000,
+      "duplicateCandidate": true
+    },
+    {
+      "id": "e7bbbdce-70e8-4bfa-ad46-2d1e2dcc2d5c",
+      "date": "2026-12-08",
+      "merchant": "מסעדת הדגמה",
+      "category": "dining",
+      "sourceId": "C1",
+      "kind": "expense",
+      "amountAgorot": 20000,
+      "duplicateCandidate": true
+    },
+    {
+      "id": "44438492-6287-46d1-91f3-81a994a724e4",
+      "date": "2026-12-07",
+      "merchant": "תחנת דלק",
+      "category": "transport",
+      "sourceId": "C1",
+      "kind": "expense",
+      "amountAgorot": 10000,
+      "duplicateCandidate": false
+    },
+    {
+      "id": "097c7d29-f753-49a6-84b5-034a59585cb2",
+      "date": "2026-12-02",
+      "merchant": "שירות דיגיטלי",
+      "category": "subscriptions",
+      "sourceId": "C1",
+      "kind": "expense",
+      "amountAgorot": 6000,
+      "duplicateCandidate": false
+    },
+    {
+      "id": "027ea828-5900-4fe2-ae1f-3535af22e742",
+      "date": "2026-12-15",
+      "merchant": "קיוסק",
+      "category": "other",
+      "sourceId": "C1",
+      "kind": "expense",
+      "amountAgorot": 4000,
+      "duplicateCandidate": false
+    }
+  ],
+  "trend": [
+    {
+      "month": "2026-09",
+      "expenseAgorot": 0,
+      "incomeAgorot": 0,
+      "partial": true,
+      "targetAgorot": 1200000
+    },
+    {
+      "month": "2026-10",
+      "expenseAgorot": 546000,
+      "incomeAgorot": 1400000,
+      "partial": false,
+      "targetAgorot": 1200000
+    },
+    {
+      "month": "2026-11",
+      "expenseAgorot": 546000,
+      "incomeAgorot": 1400000,
+      "partial": false,
+      "targetAgorot": 1200000
+    },
+    {
+      "month": "2026-12",
+      "expenseAgorot": 600000,
+      "incomeAgorot": 1400000,
+      "partial": false,
+      "targetAgorot": 1200000
+    }
+  ],
+  "sources": [
+    {
+      "id": "B1",
+      "kind": "checking",
+      "coverageStart": "2026-09-15",
+      "coverageEnd": "2026-12-15",
+      "rows": 14
+    },
+    {
+      "id": "C1",
+      "kind": "card",
+      "coverageStart": "2026-09-15",
+      "coverageEnd": "2026-12-15",
+      "rows": 18
+    }
+  ]
+}
