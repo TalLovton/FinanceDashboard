@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import type { Dashboard, PlanIn, PlanOut } from "@/models";
 import { api } from "@/services/endpoints";
 import { newIdempotencyKey } from "@/services/http";
-import { toFailure, useRemote, dataOf, type Failure } from "./remote";
+import { toFailure, useRemote, type Failure } from "./remote";
 
 export interface UsePlan {
   /** The plan the dashboard reports for the month (undefined when nothing was read, e.g. a future month). */
@@ -49,12 +49,13 @@ export function usePlan(month: string | undefined, onSaved?: () => void): UsePla
     }
   }, [month, onSaved, reload]);
 
-  const data = dataOf(state);
+  // Only the answer for this month counts: a previous month's plan must never pre-fill another month's form.
+  const plan = state.status === "ready" ? state.data.plan : undefined;
   // A future month has no dashboard yet (422): the form is still usable, so this is not shown as an error.
   const futureMonth = state.status === "error" && state.error.code === "FUTURE_MONTH";
   return {
-    plan: data?.plan,
-    loading: state.status === "loading" && data === undefined,
+    plan,
+    loading: month === undefined || state.status === "loading",
     loadError: state.status === "error" && !futureMonth ? state.error : undefined,
     saving, saveError, saved, save,
   };

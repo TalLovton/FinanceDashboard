@@ -79,3 +79,11 @@ Entries are append-only. Newest at the end.
 ### Changed
 - `docs/06-Design-System.md` v1.2: `status.warningText` light contrast written as 7.16 (on `warning.bg`).
 - `portal/vite.config.ts`: `import.meta.dirname`; dev proxy `/v1` to the local Owner API with the owner's `OWNER_DEV_TOKEN` added server-side.
+
+### Added
+- `portal/`: typed endpoint layer, data hooks (`useDashboard`, `useTransactions`, `usePlan`, `useImportFlow`, `useJob`, `useSync`), the five real pages, the "איפה אפשר לצמצם?" copy-question button (no model call), 40 new tests (131 total).
+- `docs/evidence/M3c-summary.md`, `docs/evidence/M3c-smoke.md` (owner smoke checklist).
+
+### Not verified
+- Widths/themes/keyboard pass by eye, and a live run against the local API (all tests use a mocked `fetch`).
+

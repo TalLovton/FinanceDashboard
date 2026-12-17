@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import type { Dashboard } from "@/models";
 import { dataOf, type Failure, type Remote } from "./remote";
 import { useDashboard } from "./useDashboard";
@@ -30,11 +30,9 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const { state, reload } = useDashboard(filters.month, filters);
   const data = dataOf(state);
   const [months, setMonths] = useState<readonly string[]>([]);
-
-  useEffect(() => {
-    if (!data) return;
-    setMonths((known) => mergeMonths(known, [...data.trend.map((t) => t.month), data.month]));
-  }, [data]);
+  // Derived state: the known month list only grows. It converges because mergeMonths returns `months` when nothing is new.
+  const merged = data ? mergeMonths(months, [...data.trend.map((t) => t.month), data.month]) : months;
+  if (merged !== months) setMonths(merged);
 
   const value = useMemo<DashboardContextValue>(() => ({
     remote: state, data,

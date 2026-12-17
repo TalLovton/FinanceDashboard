@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Transaction } from "@/models";
 import { api } from "@/services/endpoints";
 import { isAbort, toFailure, type Failure } from "./remote";
@@ -27,66 +27,64 @@ export interface UseTransactions {
   patchCategory: (txn: Transaction, category: string) => Promise<PatchResult>;
 }
 
-/** One page at a time, cursor-based. Changing the range or filters starts over and aborts the old request. */
+interface Loaded {
+  key: string;
+  items: readonly Transaction[];
+  cursor: string | undefined;
+  error?: Failure;
+}
+
+/**
+ * One page at a time, cursor-based. Changing the range or filters (or reloading) starts over and aborts the old
+ * request. What is shown is derived from the key of the request that finished, so a stale page is never current.
+ */
 export function useTransactions(range: TransactionRange, filters: TransactionFilters): UseTransactions {
-  const [items, setItems] = useState<readonly Transaction[]>([]);
-  const [cursor, setCursor] = useState<string | undefined>();
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<Failure | undefined>();
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [more, setMore] = useState<{ key: string; busy: boolean; error?: Failure }>({ key: "", busy: false });
   const [tick, setTick] = useState(0);
-  const ctl = useRef<AbortController | null>(null);
   const query = { from: range.from, to: range.to, category: filters.category, sourceId: filters.sourceId };
-  const key = JSON.stringify(query);
+  const key = JSON.stringify([query, tick]);
 
   useEffect(() => {
-    const c = new AbortController();
-    ctl.current = c;
-    setLoading(true);
-    setError(undefined);
-    api.transactions(query, { signal: c.signal }).then(
+    const ctl = new AbortController();
+    api.transactions(query, { signal: ctl.signal }).then(
       (page) => {
-        if (c.signal.aborted) return;
-        setItems(page.items);
-        setCursor(page.nextCursor ?? undefined);
-        setLoading(false);
+        if (!ctl.signal.aborted) setLoaded({ key, items: page.items, cursor: page.nextCursor ?? undefined });
       },
       (e: unknown) => {
-        if (c.signal.aborted || isAbort(e)) return;
-        setError(toFailure(e));
-        setLoading(false);
+        if (ctl.signal.aborted || isAbort(e)) return;
+        setLoaded((prev) => ({ key, items: prev?.items ?? [], cursor: undefined, error: toFailure(e) }));
       },
     );
-    return () => c.abort();
+    return () => ctl.abort();
+    // `query` is covered by `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, tick]);
+  }, [key]);
+
+  const current = loaded?.key === key ? loaded : undefined;
+  const cursor = current?.cursor;
 
   const loadMore = useCallback(() => {
-    if (!cursor || loadingMore) return;
-    const c = ctl.current ?? new AbortController();
-    setLoadingMore(true);
-    api.transactions({ ...query, cursor }, { signal: c.signal }).then(
+    if (!cursor || more.busy) return;
+    setMore({ key, busy: true });
+    api.transactions({ ...query, cursor }).then(
       (page) => {
-        if (c.signal.aborted) return;
-        setItems((prev) => [...prev, ...page.items]);
-        setCursor(page.nextCursor ?? undefined);
-        setLoadingMore(false);
+        setLoaded((prev) => (prev?.key === key ? { ...prev, items: [...prev.items, ...page.items], cursor: page.nextCursor ?? undefined } : prev));
+        setMore({ key, busy: false });
       },
       (e: unknown) => {
-        if (isAbort(e)) return;
-        setError(toFailure(e));
-        setLoadingMore(false);
+        if (!isAbort(e)) setMore({ key, busy: false, error: toFailure(e) });
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cursor, loadingMore, key]);
+  }, [cursor, more.busy, key]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
   const patchCategory = useCallback(async (txn: Transaction, category: string): Promise<PatchResult> => {
     try {
       const updated = await api.patchCategory(txn.id, txn.revision, category);
-      setItems((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      setLoaded((prev) => (prev ? { ...prev, items: prev.items.map((t) => (t.id === updated.id ? updated : t)) } : prev));
       return "ok";
     } catch (e) {
       const f = toFailure(e);
@@ -94,10 +92,18 @@ export function useTransactions(range: TransactionRange, filters: TransactionFil
         reload();
         return "conflict";
       }
-      setError(f);
+      setLoaded((prev) => (prev ? { ...prev, error: f } : prev));
       return "failed";
     }
   }, [reload]);
 
-  return { items, loading, loadingMore, error, hasMore: cursor !== undefined, loadMore, reload, patchCategory };
+  return {
+    // While a new request is in flight the previous list stays visible (last consistent version).
+    items: current?.items ?? loaded?.items ?? [],
+    loading: current === undefined,
+    loadingMore: more.key === key && more.busy,
+    error: current?.error ?? (more.key === key ? more.error : undefined),
+    hasMore: cursor !== undefined,
+    loadMore, reload, patchCategory,
+  };
 }

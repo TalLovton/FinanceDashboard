@@ -46,33 +46,47 @@ export interface UseRemote<T> {
   reload: () => void;
 }
 
-/** Runs `load` whenever `deps` change; the previous request is aborted. No fetch outlives its component. */
+interface Settled<T> {
+  key: string;
+  last: T | undefined;
+  result: { ok: true; data: T } | { ok: false; error: Failure };
+}
+
+/**
+ * Runs `load` whenever `deps` change or `reload()` is called; the previous request is aborted and none outlives the
+ * component. The state is derived from the key of the request that settled, so a stale answer is never shown as current.
+ */
 export function useRemote<T>(load: (signal: AbortSignal) => Promise<T>, deps: readonly unknown[], enabled = true): UseRemote<T> {
-  const [state, setState] = useState<Remote<T>>(enabled ? { status: "loading" } : { status: "idle" });
+  const [settled, setSettled] = useState<Settled<T> | null>(null);
   const [tick, setTick] = useState(0);
-  const last = useRef<T | undefined>(undefined);
   const loader = useRef(load);
-  loader.current = load;
+  useEffect(() => {
+    loader.current = load;
+  });
+  const key = JSON.stringify([...deps, tick]);
 
   useEffect(() => {
     if (!enabled) return;
     const ctl = new AbortController();
-    setState({ status: "loading", previous: last.current });
     loader.current(ctl.signal).then(
       (data) => {
-        if (ctl.signal.aborted) return;
-        last.current = data;
-        setState({ status: "ready", data });
+        if (!ctl.signal.aborted) setSettled({ key, last: data, result: { ok: true, data } });
       },
       (e: unknown) => {
         if (ctl.signal.aborted || isAbort(e)) return;
-        setState({ status: "error", error: toFailure(e), previous: last.current });
+        setSettled((prev) => ({ key, last: prev?.last, result: { ok: false, error: toFailure(e) } }));
       },
     );
     return () => ctl.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, tick, enabled]);
+  }, [key, enabled]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
+  let state: Remote<T>;
+  if (!enabled) state = { status: "idle" };
+  else if (settled?.key === key) {
+    state = settled.result.ok
+      ? { status: "ready", data: settled.result.data }
+      : { status: "error", error: settled.result.error, previous: settled.last };
+  } else state = { status: "loading", previous: settled?.last };
   return { state, reload };
 }

@@ -258,7 +258,7 @@ export const he = {
   },
   planPage: {
     title: "תכנון וחיסכון",
-    month: "חודש",
+    month: "חודש התכנון",
     income: "הכנסה חודשית מתוכננת נטו",
     target: "יעד חיסכון",
     save: "שמירה",
