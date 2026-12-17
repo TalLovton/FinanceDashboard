@@ -38,3 +38,44 @@ Entries are append-only. Newest at the end.
 - `.claude/**` changed (hooks, settings, skills) and `docs/00-Decisions.md` changed (D11 and D12 only). `docs/06-Design-System.md` was added unmodified.
 - The Grep hook cannot judge a Grep with no path or glob. The Bash scan can block commands that merely mention a sensitive pattern (accepted false positive).
 - Hooks were tested by piping JSON to each script, not under live Grep/Glob calls.
+
+---
+
+## [2026-12-17] — Portal scaffold and design-system foundations (M3a, Phase: P2)
+
+### Added
+- `docs/00-Decisions.md` D13: approved frontend libraries and the Sand & Forest direction.
+- `portal/`: React 18 + TypeScript strict + Vite app with Tailwind v4, Radix primitives, Vitest and jest-axe; typed API client generated from the frozen OpenAPI file (`gen:api`, `check:api`).
+- Design tokens (light/dark), self-hosted Rubik, theme and privacy-mode provider, money/date helpers, and 15 accessible RTL primitives.
+- `npm run check:ds` to block raw colours, physical direction classes, arbitrary Tailwind values and inline colours.
+- Evidence: `docs/evidence/M3a-summary.md`.
+
+---
+
+## [2026-12-17] — Design system 1.1 and M3a clean-ups (M3b, Phase: P2)
+
+### Changed
+- `docs/06-Design-System.md` v1.1: dark `border.input` (3.38:1 on surface, 3.75:1 on canvas) and dark `status.warningText` (6.94:1 on `warning.bg`) are now verified **[V]**; risk R3 closed.
+- `portal/`: `shadcn` removed from runtime dependencies (the two custom variants it provided now live in `src/design-system/variants.css`); `tw-animate-css`, `tailwindcss` and `@tailwindcss/vite` moved to `devDependencies`.
+
+---
+
+## [2026-12-17] — M3b: app shell, patterns, finance components, trend chart (DS-2, DS-3)
+
+### Added
+- `portal/`: AppShell (sidebar / bottom nav, top bar, filters in URL params), 5 placeholder pages, state patterns (empty, error, data status, coverage), finance components (KPI, savings, category breakdown, warnings, transactions, top ten), Recharts `TrendChart` with RTL axes and a table alternative, dev-only `/__components` gallery, 91 tests.
+- `docs/evidence/M3b-summary.md`.
+
+### Changed
+- Removed the `shadcn` dependency (variants copied locally); build-only packages moved to devDependencies; added `react-router` 7.18.8 and `recharts` 3.11.3.
+
+### Not verified
+- Layout at 360/768/1280 by eye (browser extension not connected).
+
+---
+
+## [2026-12-17] — M3c: pages wired to the Owner API (DS-4)
+
+### Changed
+- `docs/06-Design-System.md` v1.2: `status.warningText` light contrast written as 7.16 (on `warning.bg`).
+- `portal/vite.config.ts`: `import.meta.dirname`; dev proxy `/v1` to the local Owner API with the owner's `OWNER_DEV_TOKEN` added server-side.
