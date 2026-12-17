@@ -1,0 +1,2142 @@
+{
+  "components": {
+    "schemas": {
+      "Body_create_import_v1_imports_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "sourceId": {
+            "title": "Sourceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceId",
+          "file"
+        ],
+        "title": "Body_create_import_v1_imports_post",
+        "type": "object"
+      },
+      "CommitAccepted": {
+        "properties": {
+          "jobId": {
+            "title": "Jobid",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "jobId",
+          "status"
+        ],
+        "title": "CommitAccepted",
+        "type": "object"
+      },
+      "CommitIn": {
+        "additionalProperties": false,
+        "properties": {
+          "allowPartial": {
+            "default": false,
+            "title": "Allowpartial",
+            "type": "boolean"
+          },
+          "previewVersion": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Previewversion",
+            "type": "string"
+          }
+        },
+        "required": [
+          "previewVersion"
+        ],
+        "title": "CommitIn",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "traceId": {
+            "title": "Traceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "traceId"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "ErrorEnvelope": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "title": "ErrorEnvelope",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ImportCreated": {
+        "properties": {
+          "importId": {
+            "title": "Importid",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "title": "Sizebytes",
+            "type": "integer"
+          },
+          "sourceId": {
+            "title": "Sourceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "importId",
+          "sourceId",
+          "sizeBytes"
+        ],
+        "title": "ImportCreated",
+        "type": "object"
+      },
+      "JobCounts": {
+        "properties": {
+          "new": {
+            "title": "New",
+            "type": "integer"
+          },
+          "pendingReview": {
+            "title": "Pendingreview",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "new",
+          "updated",
+          "unchanged",
+          "rejected",
+          "pendingReview"
+        ],
+        "title": "JobCounts",
+        "type": "object"
+      },
+      "JobOut": {
+        "properties": {
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dataVersion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataversion"
+          },
+          "errorCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errorcode"
+          },
+          "jobId": {
+            "title": "Jobid",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "jobId",
+          "status",
+          "stage",
+          "dataVersion",
+          "counts",
+          "errorCode"
+        ],
+        "title": "JobOut",
+        "type": "object"
+      },
+      "PlanIn": {
+        "additionalProperties": false,
+        "properties": {
+          "allowDeficit": {
+            "default": false,
+            "title": "Allowdeficit",
+            "type": "boolean"
+          },
+          "plannedIncomeAgorot": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Plannedincomeagorot",
+            "type": "integer"
+          },
+          "savingsTargetAgorot": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Savingstargetagorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plannedIncomeAgorot",
+          "savingsTargetAgorot"
+        ],
+        "title": "PlanIn",
+        "type": "object"
+      },
+      "PlanOut": {
+        "properties": {
+          "allowDeficit": {
+            "title": "Allowdeficit",
+            "type": "boolean"
+          },
+          "effectiveMonth": {
+            "title": "Effectivemonth",
+            "type": "string"
+          },
+          "planVersion": {
+            "title": "Planversion",
+            "type": "string"
+          },
+          "plannedIncomeAgorot": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Plannedincomeagorot",
+            "type": "integer"
+          },
+          "savingsTargetAgorot": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Savingstargetagorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "effectiveMonth",
+          "plannedIncomeAgorot",
+          "savingsTargetAgorot",
+          "allowDeficit",
+          "planVersion"
+        ],
+        "title": "PlanOut",
+        "type": "object"
+      },
+      "PreviewCoverage": {
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "PreviewCoverage",
+        "type": "object"
+      },
+      "PreviewError": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "rowNumber": {
+            "title": "Rownumber",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rowNumber",
+          "field",
+          "code",
+          "message"
+        ],
+        "title": "PreviewError",
+        "type": "object"
+      },
+      "PreviewOut": {
+        "properties": {
+          "coverage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviewCoverage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewError"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "importId": {
+            "title": "Importid",
+            "type": "string"
+          },
+          "previewVersion": {
+            "title": "Previewversion",
+            "type": "string"
+          },
+          "rowCount": {
+            "title": "Rowcount",
+            "type": "integer"
+          },
+          "sample": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewRow"
+            },
+            "title": "Sample",
+            "type": "array"
+          },
+          "sourceId": {
+            "title": "Sourceid",
+            "type": "string"
+          },
+          "totalCreditAgorot": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Totalcreditagorot",
+            "type": "integer"
+          },
+          "totalDebitAgorot": {
+            "maximum": 9007199254740991.0,
+            "minimum": 0.0,
+            "title": "Totaldebitagorot",
+            "type": "integer"
+          },
+          "validRowCount": {
+            "title": "Validrowcount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "importId",
+          "sourceId",
+          "previewVersion",
+          "rowCount",
+          "validRowCount",
+          "totalDebitAgorot",
+          "totalCreditAgorot",
+          "coverage",
+          "sample",
+          "errors"
+        ],
+        "title": "PreviewOut",
+        "type": "object"
+      },
+      "PreviewRow": {
+        "properties": {
+          "amountAgorot": {
+            "maximum": 9007199254740991.0,
+            "minimum": -9007199254740991.0,
+            "title": "Amountagorot",
+            "type": "integer"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "merchant": {
+            "title": "Merchant",
+            "type": "string"
+          },
+          "rowNumber": {
+            "title": "Rownumber",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rowNumber",
+          "date",
+          "kind",
+          "merchant",
+          "category",
+          "amountAgorot",
+          "status"
+        ],
+        "title": "PreviewRow",
+        "type": "object"
+      },
+      "TransactionOut": {
+        "properties": {
+          "amountAgorot": {
+            "maximum": 9007199254740991.0,
+            "minimum": -9007199254740991.0,
+            "title": "Amountagorot",
+            "type": "integer"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "categoryOrigin": {
+            "title": "Categoryorigin",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "cycle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cycle"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "duplicateCandidate": {
+            "title": "Duplicatecandidate",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "merchant": {
+            "title": "Merchant",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "sourceId": {
+            "title": "Sourceid",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sourceId",
+          "date",
+          "kind",
+          "merchant",
+          "category",
+          "categoryOrigin",
+          "amountAgorot",
+          "currency",
+          "status",
+          "cycle",
+          "revision",
+          "duplicateCandidate"
+        ],
+        "title": "TransactionOut",
+        "type": "object"
+      },
+      "TransactionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "title": "TransactionPage",
+        "type": "object"
+      },
+      "TransactionPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "categoryOverride": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categoryoverride"
+          },
+          "reviewDecision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewdecision"
+          }
+        },
+        "title": "TransactionPatch",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "description": "Owner access token",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "Household Finance Owner API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/dashboard": {
+      "get": {
+        "operationId": "get_dashboard_v1_dashboard_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sourceId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sourceid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cardId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cardid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "description": "Versioned dashboard snapshot (M1c). Money is integer agorot (|x| <= 2^53-1); percentages are integer tenths of a percent; labels are codes, never Hebrew text.",
+                  "properties": {
+                    "algorithmVersion": {
+                      "type": "string"
+                    },
+                    "asOf": {
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                      "type": "string"
+                    },
+                    "categoryBreakdown": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountAgorot": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "pctTenths": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "category",
+                          "amountAgorot",
+                          "pctTenths"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "coverage": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "comparisonCut": {
+                          "type": "boolean"
+                        },
+                        "comparisonWindow": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "closed": {
+                              "type": "boolean"
+                            },
+                            "days": {
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            "end": {
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                              "type": "string"
+                            },
+                            "start": {
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "start",
+                            "end",
+                            "days",
+                            "closed"
+                          ],
+                          "type": "object"
+                        },
+                        "end": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "partial": {
+                          "type": "boolean"
+                        },
+                        "priorWindow": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "closed": {
+                              "type": "boolean"
+                            },
+                            "days": {
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            "end": {
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                              "type": "string"
+                            },
+                            "start": {
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "start",
+                            "end",
+                            "days",
+                            "closed"
+                          ],
+                          "type": "object"
+                        },
+                        "start": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "window": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "closed": {
+                              "type": "boolean"
+                            },
+                            "days": {
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            "end": {
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                              "type": "string"
+                            },
+                            "start": {
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "start",
+                            "end",
+                            "days",
+                            "closed"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "start",
+                        "end",
+                        "partial",
+                        "window",
+                        "priorWindow",
+                        "comparisonWindow",
+                        "comparisonCut"
+                      ],
+                      "type": "object"
+                    },
+                    "dataVersion": {
+                      "minLength": 8,
+                      "type": "string"
+                    },
+                    "demo": {
+                      "type": "boolean"
+                    },
+                    "filters": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "sourceId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "sourceId"
+                      ],
+                      "type": "object"
+                    },
+                    "kpis": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "actualIncome": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "averageDaily": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "bankBalance": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "cardNet": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "changePctTenths": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "expense": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "netCashflow": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "priorComparable": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "topExpenseCount": {
+                          "maximum": 10,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "expense",
+                        "priorComparable",
+                        "changePctTenths",
+                        "averageDaily",
+                        "netCashflow",
+                        "bankBalance",
+                        "actualIncome",
+                        "cardNet",
+                        "topExpenseCount"
+                      ],
+                      "type": "object"
+                    },
+                    "month": {
+                      "pattern": "^\\d{4}-\\d{2}$",
+                      "type": "string"
+                    },
+                    "plan": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "accountingSurplus": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "actualIncome": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "allowDeficit": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "configured": {
+                          "type": "boolean"
+                        },
+                        "confirmedSavings": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "effectiveMonth": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "incomeVsPlan": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "overspend": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ]
+                        },
+                        "plannedBudget": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "plannedIncome": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "remainingBudget": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "savingsGap": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "savingsTarget": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "configured",
+                        "plannedBudget",
+                        "remainingBudget",
+                        "confirmedSavings",
+                        "savingsGap",
+                        "accountingSurplus"
+                      ],
+                      "type": "object"
+                    },
+                    "schemaVersion": {
+                      "const": 1
+                    },
+                    "scope": {
+                      "additionalProperties": {
+                        "enum": [
+                          "household",
+                          "filtered"
+                        ]
+                      },
+                      "type": "object"
+                    },
+                    "sources": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "coverageEnd": {
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                            "type": "string"
+                          },
+                          "coverageStart": {
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "enum": [
+                              "checking",
+                              "card"
+                            ]
+                          },
+                          "rows": {
+                            "minimum": 0,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "coverageStart",
+                          "coverageEnd",
+                          "rows"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "topExpenses": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "amountAgorot": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                            "type": "string"
+                          },
+                          "duplicateCandidate": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "const": "expense"
+                          },
+                          "merchant": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "date",
+                          "merchant",
+                          "category",
+                          "sourceId",
+                          "kind",
+                          "amountAgorot",
+                          "duplicateCandidate"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 10,
+                      "type": "array"
+                    },
+                    "trend": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "expenseAgorot": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "incomeAgorot": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "month": {
+                            "pattern": "^\\d{4}-\\d{2}$",
+                            "type": "string"
+                          },
+                          "partial": {
+                            "type": "boolean"
+                          },
+                          "targetAgorot": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "month",
+                          "expenseAgorot",
+                          "incomeAgorot",
+                          "partial",
+                          "targetAgorot"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "warnings": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "duplicatePairs": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "duplicates": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amountAgorot": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "date": {
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                                "type": "string"
+                              },
+                              "merchant": {
+                                "type": "string"
+                              },
+                              "sourceId": {
+                                "type": "string"
+                              },
+                              "transactionIds": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "minItems": 2,
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "transactionIds",
+                              "sourceId",
+                              "merchant",
+                              "date",
+                              "amountAgorot"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "state": {
+                          "enum": [
+                            "ok",
+                            "insufficient_history"
+                          ]
+                        },
+                        "subscriptionCount": {
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "subscriptions": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "amountAgorot": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "confidence": {
+                                "enum": [
+                                  "low",
+                                  "high"
+                                ]
+                              },
+                              "dates": {
+                                "items": {
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "merchant": {
+                                "type": "string"
+                              },
+                              "merchantNorm": {
+                                "type": "string"
+                              },
+                              "occurrences": {
+                                "minimum": 2,
+                                "type": "integer"
+                              },
+                              "sourceId": {
+                                "type": "string"
+                              },
+                              "transactionIds": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "sourceId",
+                              "merchantNorm",
+                              "merchant",
+                              "amountAgorot",
+                              "occurrences",
+                              "dates",
+                              "transactionIds",
+                              "confidence"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "topIncreases": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "category": {
+                                "type": "string"
+                              },
+                              "deltaAgorot": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "isNew": {
+                                "type": "boolean"
+                              },
+                              "pctTenths": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "category",
+                              "deltaAgorot",
+                              "isNew",
+                              "pctTenths"
+                            ],
+                            "type": "object"
+                          },
+                          "maxItems": 3,
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "duplicatePairs",
+                        "duplicates",
+                        "subscriptionCount",
+                        "subscriptions",
+                        "topIncreases"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "schemaVersion",
+                    "algorithmVersion",
+                    "dataVersion",
+                    "asOf",
+                    "month",
+                    "demo",
+                    "filters",
+                    "coverage",
+                    "scope",
+                    "kpis",
+                    "plan",
+                    "categoryBreakdown",
+                    "warnings",
+                    "topExpenses",
+                    "trend",
+                    "sources"
+                  ],
+                  "title": "DashboardSnapshot",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dashboard snapshot"
+      }
+    },
+    "/v1/imports": {
+      "post": {
+        "operationId": "create_import_v1_imports_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_import_v1_imports_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload a file for import"
+      }
+    },
+    "/v1/imports/{id}/commit": {
+      "post": {
+        "operationId": "commit_v1_imports__id__commit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommitAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Commit a previewed import"
+      }
+    },
+    "/v1/imports/{id}/preview": {
+      "post": {
+        "operationId": "preview_import_v1_imports__id__preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview an uploaded file"
+      }
+    },
+    "/v1/jobs/{id}": {
+      "get": {
+        "operationId": "get_job_v1_jobs__id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Job status"
+      }
+    },
+    "/v1/plan/{month}": {
+      "put": {
+        "operationId": "put_plan_v1_plan__month__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "title": "Month",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set the plan"
+      }
+    },
+    "/v1/sync": {
+      "post": {
+        "operationId": "sync_v1_sync_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Bank sync (disabled in v1)"
+      }
+    },
+    "/v1/transactions": {
+      "get": {
+        "operationId": "list_transactions_v1_transactions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sourceId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sourceid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List transactions"
+      }
+    },
+    "/v1/transactions/{id}": {
+      "patch": {
+        "operationId": "patch_transaction_v1_transactions__id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "if-match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Precondition Failed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Not Implemented"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit a transaction"
+      }
+    }
+  }
+}
