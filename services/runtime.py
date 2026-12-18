@@ -12,18 +12,17 @@ import time
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from services.adapters.dynamo_repo import DynamoRepository
 from services.adapters.projection_store import ProjectionStore
 from services.adapters.dynamo_table import DynamoTable
 from services.config import ConfigError, LambdaConfig
+from services.domain.dates import accounting_date
 from services.domain.models import Source, SourceKind
 from services.ingest.pipeline import Deps
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"  # synthetic mock data shipped in the zip (mock mode)
 
-TZ = ZoneInfo("Asia/Jerusalem")
 
 
 def boto_client(service: str) -> Any:
@@ -64,8 +63,8 @@ def build_deps(cfg: LambdaConfig, ddb: Any) -> Deps:
     sources, coverage = read_catalog(DynamoTable(ddb, cfg.table_name))
     if not sources:
         raise ConfigError("MOCK_MODE=false but no source is defined in the table")
-    return Deps(repo, sources, coverage, lambda: datetime.now(TZ).date(), lambda: datetime.now(UTC), projection,
-                demo=False)
+    return Deps(repo, sources, coverage, lambda: accounting_date(datetime.now(UTC)), lambda: datetime.now(UTC),
+                projection, demo=False)
 
 
 def now_epoch() -> int:

@@ -33,12 +33,14 @@ export interface RequestOptions {
   /** Reuse the same key when retrying one user action. */
   idempotencyKey?: string;
   /** Current revision of the record being edited. */
-  ifMatch?: number;
+  ifMatch?: number | string;
   signal?: AbortSignal;
 }
 
 export interface HttpClient {
   request<T>(path: string, opts?: RequestOptions): Promise<T>;
+  /** A file download with the same auth and error handling (the bearer token cannot ride on a plain link). */
+  requestBlob(path: string, opts?: RequestOptions): Promise<Blob>;
 }
 
 export function newIdempotencyKey(): string {
@@ -69,26 +71,32 @@ export function createHttpClient(
   auth: AuthProvider = anonymousAuth,
   fetchImpl: typeof fetch = (...args) => fetch(...args),
 ): HttpClient {
+  async function send(path: string, opts: RequestOptions, accept: string): Promise<Response> {
+    const url = new URL(path, baseUrl || window.location.origin);
+    for (const [k, v] of Object.entries(opts.query ?? {})) {
+      if (v !== undefined) url.searchParams.set(k, String(v));
+    }
+    const headers = new Headers({ Accept: accept });
+    const token = auth.getAccessToken();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    if (opts.idempotencyKey) headers.set("Idempotency-Key", opts.idempotencyKey);
+    if (opts.ifMatch !== undefined) headers.set("If-Match", String(opts.ifMatch));
+    let body: BodyInit | undefined;
+    if (opts.formData) body = opts.formData;
+    else if (opts.body !== undefined) {
+      headers.set("Content-Type", "application/json");
+      body = JSON.stringify(opts.body);
+    }
+    const res = await fetchImpl(url, { method: opts.method ?? "GET", headers, body, signal: opts.signal ?? null });
+    if (!res.ok) throw await toApiError(res);
+    return res;
+  }
   return {
     async request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
-      const url = new URL(path, baseUrl || window.location.origin);
-      for (const [k, v] of Object.entries(opts.query ?? {})) {
-        if (v !== undefined) url.searchParams.set(k, String(v));
-      }
-      const headers = new Headers({ Accept: "application/json" });
-      const token = auth.getAccessToken();
-      if (token) headers.set("Authorization", `Bearer ${token}`);
-      if (opts.idempotencyKey) headers.set("Idempotency-Key", opts.idempotencyKey);
-      if (opts.ifMatch !== undefined) headers.set("If-Match", String(opts.ifMatch));
-      let body: BodyInit | undefined;
-      if (opts.formData) body = opts.formData;
-      else if (opts.body !== undefined) {
-        headers.set("Content-Type", "application/json");
-        body = JSON.stringify(opts.body);
-      }
-      const res = await fetchImpl(url, { method: opts.method ?? "GET", headers, body, signal: opts.signal ?? null });
-      if (!res.ok) throw await toApiError(res);
-      return (await res.json()) as T; // shape is validated at the typed endpoint wrappers
+      return (await (await send(path, opts, "application/json")).json()) as T; // shape is validated at the typed endpoint wrappers
+    },
+    async requestBlob(path: string, opts: RequestOptions = {}): Promise<Blob> {
+      return (await send(path, opts, "text/csv")).blob();
     },
   };
 }

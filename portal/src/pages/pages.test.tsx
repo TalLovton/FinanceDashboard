@@ -2,10 +2,13 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRoutes } from "@/App";
+import { saveBlob } from "@/services/download";
 import { MASK } from "@/utils/money";
 import { snapshot } from "@/test/fixtures";
 import { apiError, dashboardFor, demoPreview, mockApi, NEW_VERSION, txn, type Handler } from "@/test/mockApi";
 import { expectNoAxeViolations, expectNoPhysicalClasses, mockViewport, renderUi } from "@/test/render";
+
+vi.mock("@/services/download", () => ({ saveBlob: vi.fn(), exportFilename: (d: string, s?: string) => `f-${d}-${s ?? "all"}.csv` }));
 
 const ok = (body: unknown) => ({ body });
 const dash: Handler = (c) => ok(dashboardFor(c.query.get("month")));
@@ -14,7 +17,10 @@ beforeEach(() => {
   window.localStorage.clear();
   mockViewport(true);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.mocked(saveBlob).mockClear();
+});
 
 function app(route = "/") {
   return renderUi(<AppRoutes />, route);
@@ -183,22 +189,63 @@ describe("Transactions page", () => {
 });
 
 describe("Plan page", () => {
-  function planServer() {
-    const plans = new Map<string, { income: number; target: number }>([["2026-12", { income: 1500000, target: 300000 }]]);
+  function planServer(opts: { staleOnPut?: boolean } = {}) {
+    const plans = new Map<string, { income: number; target: number; version: string }>([["2026-12", { income: 1500000, target: 300000, version: "v-dec-0000000001" }]]);
+    let counter = 1;
     return mockApi({
       "GET /v1/dashboard": (c) => {
         const m = c.query.get("month") ?? "2026-12";
+        if (m > "2026-12") return apiError(422, "FUTURE_MONTH"); // like the API: a month that has not begun has no dashboard
         const p = plans.get(m);
         return p ? ok(dashboardFor(m, { plan: { ...snapshot.plan, plannedIncome: p.income, savingsTarget: p.target } })) : ok(dashboardFor(m));
+      },
+      "GET /v1/plan/:month": (c) => {
+        const month = c.path.split("/").pop()!;
+        const p = plans.get(month) ?? plans.get("2026-12")!;
+        return ok({ effectiveMonth: month, plannedIncomeAgorot: p.income, savingsTargetAgorot: p.target, allowDeficit: false, planVersion: p.version });
       },
       "PUT /v1/plan/:month": (c) => {
         const b = c.body as { plannedIncomeAgorot: number; savingsTargetAgorot: number };
         const month = c.path.split("/").pop()!;
-        plans.set(month, { income: b.plannedIncomeAgorot, target: b.savingsTargetAgorot });
-        return ok({ effectiveMonth: month, plannedIncomeAgorot: b.plannedIncomeAgorot, savingsTargetAgorot: b.savingsTargetAgorot, allowDeficit: false, planVersion: "p1" });
+        const held = (plans.get(month) ?? plans.get("2026-12")!).version;
+        if (opts.staleOnPut || (c.headers.get("If-Match") ?? held) !== held) return apiError(409, "PLAN_VERSION_MISMATCH");
+        counter += 1;
+        const version = `v-new-${String(counter).padStart(10, "0")}`;
+        plans.set(month, { income: b.plannedIncomeAgorot, target: b.savingsTargetAgorot, version });
+        return ok({ effectiveMonth: month, plannedIncomeAgorot: b.plannedIncomeAgorot, savingsTargetAgorot: b.savingsTargetAgorot, allowDeficit: false, planVersion: version });
       },
     });
   }
+
+  it("a month without its own plan starts from the plan in force, so only the target has to change (T10)", async () => {
+    const user = userEvent.setup();
+    const api = planServer();
+    app("/plan");
+    await user.click(await screen.findByRole("combobox", { name: "חודש התכנון" }));
+    await user.click(await screen.findByRole("option", { name: /ינואר 2027/ }));
+    await waitFor(() => expect(screen.getByLabelText(/הכנסה חודשית/)).toHaveValue("15,000"));
+    expect(screen.getByLabelText(/יעד חיסכון/)).toHaveValue("3,000");
+    const target = screen.getByLabelText(/יעד חיסכון/);
+    await user.clear(target);
+    await user.type(target, "3500");
+    await user.click(screen.getByRole("button", { name: "שמירה" }));
+    expect(await screen.findByText(/התכנון נשמר/)).toBeInTheDocument();
+    expect(api.of("PUT /v1/plan/:month")[0]?.body).toEqual({ plannedIncomeAgorot: 1500000, savingsTargetAgorot: 350000, allowDeficit: false });
+  });
+
+  it("sends the plan version it read as If-Match, and shows a conflict when someone else saved first", async () => {
+    const user = userEvent.setup();
+    const api = planServer({ staleOnPut: true });
+    app("/plan");
+    const target = await screen.findByLabelText(/יעד חיסכון/);
+    await user.clear(target);
+    await user.type(target, "2500");
+    await user.click(screen.getByRole("button", { name: "שמירה" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("הנתונים השתנו בינתיים");
+    const put = api.of("PUT /v1/plan/:month")[0];
+    expect(put?.headers.get("If-Match")).toBe("v-dec-0000000001");
+    await waitFor(() => expect(api.of("GET /v1/plan/:month").length).toBeGreaterThanOrEqual(2)); // reloaded after the 409
+  });
 
   it("T10: saving January sends only January and leaves December as it was", async () => {
     const user = userEvent.setup();
@@ -299,7 +346,47 @@ describe("Imports page", () => {
   });
 });
 
+describe("Trend view", () => {
+  it("asks the server for the latest 3 months and leaves the month list alone", async () => {
+    const api = mockApi({
+      "GET /v1/dashboard": (c) => {
+        const d = dashboardFor(c.query.get("month"));
+        const m = Number(c.query.get("months"));
+        return ok(m ? { ...d, trend: d.trend.slice(-m) } : d);
+      },
+    });
+    const user = userEvent.setup();
+    app("/?view=3");
+    await waitFor(() => expect(api.calls.some((c) => c.query.get("months") === "3")).toBe(true));
+    expect(api.of("GET /v1/dashboard").some((c) => !c.query.has("months"))).toBe(true); // the main snapshot keeps the full trend
+    await user.click(await screen.findByRole("combobox", { name: "חודש" }));
+    expect((await screen.findAllByRole("option")).length).toBe(snapshot.trend.length); // not shrunk to 3
+  });
+});
+
 describe("Settings page", () => {
+  it("exports every source or one source as CSV through the API", async () => {
+    const api = mockApi({ "GET /v1/dashboard": dash, "GET /v1/export": () => ok("id,source\r\n") });
+    const user = userEvent.setup();
+    app("/settings");
+    await user.click(await screen.findByRole("button", { name: "ייצוא כל הנתונים (CSV)" }));
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledTimes(1));
+    await user.click(screen.getAllByRole("button", { name: /ייצוא מקור/ })[0]!);
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledTimes(2));
+    const calls = api.of("GET /v1/export");
+    expect(calls[0]?.query.get("format")).toBe("csv");
+    expect(calls[0]?.query.has("sourceId")).toBe(false);
+    expect(calls[1]?.query.get("sourceId")).toBe(snapshot.sources[0]?.id);
+  });
+
+  it("shows an alert when the export fails", async () => {
+    mockApi({ "GET /v1/dashboard": dash, "GET /v1/export": () => apiError(500, "INTERNAL") });
+    const user = userEvent.setup();
+    app("/settings");
+    await user.click(await screen.findByRole("button", { name: "ייצוא כל הנתונים (CSV)" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("הייצוא נכשל");
+  });
+
   it("shows read-only sources, the bank state and the versions", async () => {
     mockApi({ "GET /v1/dashboard": dash });
     app("/settings");

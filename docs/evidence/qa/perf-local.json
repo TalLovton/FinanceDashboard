@@ -1,0 +1,10 @@
+{
+  "label": "local, not cloud: Vite dev server and in-memory API on one machine, cold browser context per open",
+  "opens": 50,
+  "p50Ms": 435,
+  "p95Ms": 450,
+  "maxMs": 519,
+  "minMs": 424,
+  "targetP95Ms": 3000,
+  "measured": "navigation start until the December expense and the trend chart are visible"
+}

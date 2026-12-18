@@ -1,7 +1,8 @@
 import { forwardRef, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { he } from "@/copy/he";
-import { formatAgorotPlain, parseAgorot } from "@/utils/money";
+import { useTheme } from "@/design-system/theme/ThemeProvider";
+import { formatAgorotPlain, MASK, parseAgorot } from "@/utils/money";
 import { inputClasses } from "./input";
 
 export interface CurrencyInputProps
@@ -14,11 +15,13 @@ export interface CurrencyInputProps
 
 /** Text in, integer agorot out. Malformed text yields null and aria-invalid; it never becomes 0. */
 export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(function CurrencyInput(
-  { value, onValueChange, allowNegative = false, className, onBlur, ...props },
+  { value, onValueChange, allowNegative = false, className, onBlur, onFocus, ...props },
   ref,
 ) {
   const [text, setText] = useState(value === null ? "" : formatAgorotPlain(value));
   const parsed = parseAgorot(text, { allowNegative });
+  const { privacy } = useTheme();
+  const [focused, setFocused] = useState(false);
   const invalid = text.trim() !== "" && parsed === null;
 
   useEffect(() => {
@@ -39,12 +42,17 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(fu
         aria-describedby={invalid ? undefined : undefined}
         title={invalid ? he.money.invalid : undefined}
         className={cn(inputClasses, "num text-end", className)}
-        value={text}
+        value={privacy && !focused && text.trim() !== "" ? MASK : text}
         onChange={(e) => {
           setText(e.target.value);
           onValueChange(parseAgorot(e.target.value, { allowNegative }));
         }}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
         onBlur={(e) => {
+          setFocused(false);
           if (parsed !== null) setText(formatAgorotPlain(parsed));
           onBlur?.(e);
         }}

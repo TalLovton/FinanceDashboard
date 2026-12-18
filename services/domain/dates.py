@@ -1,6 +1,7 @@
 """Date parsing. Accounting dates are naive dates in Asia/Jerusalem; timestamps are UTC (not handled here)."""
 import re
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 from services.domain.errors import DateParseError
 
@@ -32,3 +33,13 @@ def parse_date(value: object) -> date:
         return date(y, mo, d)
     except ValueError as exc:
         raise DateParseError("not a valid calendar date") from exc
+
+
+_TZ = ZoneInfo(ACCOUNTING_TZ)
+
+
+def accounting_date(instant: datetime) -> date:
+    """The accounting day (Asia/Jerusalem) of an aware instant, whatever zone the host or the traveller is in."""
+    if instant.tzinfo is None:
+        raise ValueError("an aware datetime is required")
+    return instant.astimezone(_TZ).date()

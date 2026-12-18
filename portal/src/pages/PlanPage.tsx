@@ -69,7 +69,7 @@ export default function PlanPage() {
   const monthField = (
     <label className="flex flex-col gap-1 text-body-sm">
       {he.planPage.month}
-      <Select value={current} onValueChange={setMonth}>
+      <Select value={current ?? ""} onValueChange={setMonth}>
         <SelectTrigger aria-label={he.planPage.month} className="w-48"><SelectValue placeholder={he.select.placeholder} /></SelectTrigger>
         <SelectContent>{[...options].reverse().map((m) => <SelectItem key={m} value={m}>{formatMonth(m)}</SelectItem>)}</SelectContent>
       </Select>

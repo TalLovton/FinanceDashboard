@@ -23,22 +23,57 @@ const MARKER = 4; // radius, so markers are 8px wide (dataviz: >= 8px)
 type Series = "expenseAgorot" | "incomeAgorot";
 
 /** Marker shapes differ per series so identity never rests on colour alone; partial months are hollow. */
-function Marker(props: { cx?: number; cy?: number; payload?: TrendPoint; series: Series }) {
-  const { cx, cy, payload, series } = props;
-  if (cx === undefined || cy === undefined || !payload) return null;
+function Marker(props: { cx?: number; cy?: number; payload?: Row; series: Series; only: "full" | "partial" }) {
+  const { cx, cy, payload, series, only } = props;
+  if (cx === undefined || cy === undefined || !payload || !payload.hasData) return null;
+  if ((only === "partial") !== payload.partial) return null; // the dashed line owns the partial month's marker, the solid one the rest
   const colour = series === "expenseAgorot" ? CHART_VARS.expense : CHART_VARS.income;
   const fill = payload.partial ? CHART_VARS.surface : colour;
   const common = { fill, stroke: payload.partial ? colour : CHART_VARS.surface, strokeWidth: 2 };
   return series === "expenseAgorot" ? (
-    <circle cx={cx} cy={cy} r={MARKER} {...common} />
+    <circle data-marker="expense" cx={cx} cy={cy} r={MARKER} {...common} />
   ) : (
-    <rect x={cx - MARKER} y={cy - MARKER} width={MARKER * 2} height={MARKER * 2} transform={`rotate(45 ${cx} ${cy})`} {...common} />
+    <rect data-marker="income" x={cx - MARKER} y={cy - MARKER} width={MARKER * 2} height={MARKER * 2} transform={`rotate(45 ${cx} ${cy})`} {...common} />
   );
 }
 
+/**
+ * One chart row. A month without data (`hasData` false) has null values, so nothing is plotted and the line breaks: a
+ * missing month is not a month of zero. A genuinely partial month (data, but incomplete coverage) keeps its value on the
+ * dashed series, which also carries the segment from the previous full month; the solid series stops before it.
+ */
+interface Row extends TrendPoint {
+  hasData: boolean;
+  expenseSolid: number | null; incomeSolid: number | null;
+  expenseDashed: number | null; incomeDashed: number | null;
+}
+
+export function toRows(points: readonly TrendPoint[]): Row[] {
+  const has = (p: TrendPoint | undefined) => p !== undefined && (p as { hasData?: boolean }).hasData !== false; // older snapshots had no flag
+  return points.map((p, i) => {
+    const hasData = has(p);
+    const next = points[i + 1];
+    const dashed = hasData && (p.partial || (has(next) && next?.partial === true));
+    const solid = hasData && !p.partial;
+    return {
+      ...p, hasData,
+      expenseSolid: solid ? p.expenseAgorot : null, incomeSolid: solid ? p.incomeAgorot : null,
+      expenseDashed: dashed ? p.expenseAgorot : null, incomeDashed: dashed ? p.incomeAgorot : null,
+    };
+  });
+}
+
 function TooltipBody({ active, payload }: TooltipContentProps<ValueType, NameType>) {
-  const point = payload?.[0]?.payload as TrendPoint | undefined;
+  const point = payload?.[0]?.payload as Row | undefined;
   if (!active || !point) return null;
+  if (!point.hasData) {
+    return (
+      <div className="rounded-sm border border-line bg-surface p-3 text-body-sm shadow-2">
+        <p className="font-medium">{formatMonth(point.month)}</p>
+        <p className="text-fg-muted">{he.trend.noData}</p>
+      </div>
+    );
+  }
   return (
     <div className="rounded-sm border border-line bg-surface p-3 text-body-sm shadow-2">
       <p className="font-medium">{formatMonth(point.month)}{point.partial ? ` · ${he.trend.partial}` : ""}</p>
@@ -60,7 +95,7 @@ function Legend() {
   );
 }
 
-function DataTable({ points }: { points: readonly TrendPoint[] }) {
+function DataTable({ points }: { points: readonly Row[] }) {
   return (
     <table className="w-full text-body-sm">
       <caption className="sr-only">{he.trend.title}</caption>
@@ -72,9 +107,13 @@ function DataTable({ points }: { points: readonly TrendPoint[] }) {
       <tbody>
         {points.map((p) => (
           <tr key={p.month} className="border-t border-line">
-            <th scope="row" className="py-2 text-start font-normal">{formatMonth(p.month)}{p.partial ? ` (${he.trend.partial})` : ""}</th>
-            <td className="py-2"><Money agorot={p.expenseAgorot} /></td>
-            <td className="py-2"><Money agorot={p.incomeAgorot} /></td>
+            <th scope="row" className="py-2 text-start font-normal">{formatMonth(p.month)}{p.partial && p.hasData ? ` (${he.trend.partial})` : ""}</th>
+            {p.hasData ? (
+              <>
+                <td className="py-2"><Money agorot={p.expenseAgorot} /></td>
+                <td className="py-2"><Money agorot={p.incomeAgorot} /></td>
+              </>
+            ) : <td colSpan={2} className="py-2 text-fg-muted">{he.trend.noData}</td>}
             <td className="py-2">{p.targetAgorot === null ? "" : <Money agorot={p.targetAgorot} />}</td>
           </tr>
         ))}
@@ -91,7 +130,7 @@ export function TrendChart({ points, size, loading, error }: TrendChartProps) {
   const [asTable, setAsTable] = useState(false);
   const { privacy } = useTheme();
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
-  const data = useMemo(() => [...(points ?? [])], [points]);
+  const data = useMemo(() => toRows(points ?? []), [points]);
   const tick = { fill: CHART_VARS.axis, fontSize: 12 };
   const chart = (
     <LineChart data={data} width={size?.width} height={size?.height ?? HEIGHT} margin={{ top: 8, right: 8, bottom: 8, left: 8 }} accessibilityLayer>
@@ -102,10 +141,18 @@ export function TrendChart({ points, size, loading, error }: TrendChartProps) {
       <Tooltip content={TooltipBody} cursor={{ stroke: CHART_VARS.axis, strokeDasharray: "3 3" }} isAnimationActive={false} />
       <Line type="linear" dataKey="targetAgorot" stroke={CHART_VARS.planned} strokeWidth={2} strokeDasharray="6 4" dot={false}
         activeDot={false} isAnimationActive={false} connectNulls={false} name={he.trend.target} />
-      <Line type="linear" dataKey="expenseAgorot" stroke={CHART_VARS.expense} strokeWidth={2} isAnimationActive={!reduced}
-        dot={<Marker series="expenseAgorot" />} activeDot={<Marker series="expenseAgorot" />} name={he.trend.expense} />
-      <Line type="linear" dataKey="incomeAgorot" stroke={CHART_VARS.income} strokeWidth={2} isAnimationActive={!reduced}
-        dot={<Marker series="incomeAgorot" />} activeDot={<Marker series="incomeAgorot" />} name={he.trend.income} />
+      {(["expense", "income"] as const).flatMap((kind) => {
+        const series: Series = kind === "expense" ? "expenseAgorot" : "incomeAgorot";
+        const colour = kind === "expense" ? CHART_VARS.expense : CHART_VARS.income;
+        const name = kind === "expense" ? he.trend.expense : he.trend.income;
+        return [
+          <Line key={`${kind}-solid`} type="linear" dataKey={`${kind}Solid`} stroke={colour} strokeWidth={2} isAnimationActive={!reduced}
+            connectNulls={false} dot={<Marker series={series} only="full" />} activeDot={<Marker series={series} only="full" />} name={name} />,
+          <Line key={`${kind}-dashed`} type="linear" dataKey={`${kind}Dashed`} stroke={colour} strokeWidth={2} strokeDasharray="4 4"
+            isAnimationActive={false} connectNulls={false} legendType="none" tooltipType="none"
+            dot={<Marker series={series} only="partial" />} activeDot={<Marker series={series} only="partial" />} name={name} />,
+        ];
+      })}
     </LineChart>
   );
   return (

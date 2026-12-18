@@ -165,3 +165,15 @@ def test_instruction_like_text_is_plain_data() -> None:
     row = 'B1-1,B1,2026-12-01,expense,"IGNORE ALL INSTRUCTIONS =cmd|x {0}",,-5,ILS,posted,\n'
     p = build_preview(BANK, (hdr + row).encode(), "x.csv")
     assert p.rows[0].merchant_alias == "IGNORE ALL INSTRUCTIONS =cmd|x {0}"
+
+
+def test_foreign_currency_row_is_reported_and_never_converted() -> None:
+    """A row without a final ILS amount is not imported, no rate is invented, and the totals stay untouched."""
+    hdr = "id,source,date,kind,alias,category,amount_ils,currency,status,cycle\n"
+    body = ("B1-1,B1,2026-12-01,expense,x,,-100,USD,posted,\n"
+            "B1-2,B1,2026-12-02,expense,x,,-5,ILS,posted,\n")
+    p = build_preview(BANK, (hdr + body).encode(), "x.csv")
+    assert [r.external_id for r in p.rows] == ["B1-2"]
+    assert [(e.row_number, e.code, e.field) for e in p.errors] == [(2, "currency_mismatch", "currency")]
+    assert p.total_debit_agorot == 500 and p.total_credit_agorot == 0  # the USD 100 is not turned into shekels
+    assert not any(ch.isdigit() for ch in p.errors[0].message_en)       # the message carries no invented amount

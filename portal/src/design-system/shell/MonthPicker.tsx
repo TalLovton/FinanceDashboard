@@ -29,7 +29,7 @@ export function MonthPicker({ months, value, onChange, view, onViewChange, avail
   return (
     <div className="flex items-center gap-1">
       <IconButton label={he.topbar.prevMonth} icon={<ChevronLeft />} mirror size="sm" disabled={!prev} onClick={() => prev && onChange(prev)} />
-      <Select value={value} onValueChange={onChange} disabled={months.length === 0}>
+      <Select value={value ?? ""} onValueChange={onChange} disabled={months.length === 0}>
         <SelectTrigger aria-label={he.topbar.month} className="w-40">
           <SelectValue placeholder={he.select.placeholder} />
         </SelectTrigger>

@@ -85,8 +85,8 @@ export function TopBar(props: TopBarProps) {
   );
   return (
     <header className={cn("sticky top-0 z-10 flex flex-col gap-2 border-b border-line bg-canvas px-4 py-3 md:px-8")}>
-      <div className="flex items-center gap-3">
-        <h1 className="flex-1 truncate text-h2 font-bold">{title}</h1>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="min-w-0 flex-1 basis-40 truncate text-h2 font-bold">{title}</h1>
         {isDesktop ? (
           <>
             {picker}
@@ -95,14 +95,12 @@ export function TopBar(props: TopBarProps) {
             <ProfileMenu />
           </>
         ) : (
-          <>
-            {picker}
-            <FiltersSheet sources={sources} availableViews={availableViews} />
-          </>
+          <FiltersSheet sources={sources} availableViews={availableViews} />
         )}
         <IconButton label={he.topbar.refresh} icon={<RefreshCw className={cn(status.state === "syncing" && "animate-spin motion-reduce:animate-none")} />}
           aria-busy={status.state === "syncing"} disabled={!onRefresh} onClick={onRefresh} />
       </div>
+      {isDesktop ? null : <div className="flex justify-center">{picker}</div>}
       <DataStatus {...status} />
     </header>
   );

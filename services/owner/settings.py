@@ -16,6 +16,10 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def new_trace_id() -> str:
+    return secrets.token_hex(8)
+
+
 @dataclass
 class Settings:
     sources: Mapping[str, Source]
@@ -25,6 +29,7 @@ class Settings:
     db_path: Path | None = None  # None = in-memory SQLite
     staging_dir: Path | None = None  # None = a fresh temp dir on first upload (stand-in for private S3)
     cursor_secret: bytes = field(default_factory=lambda: secrets.token_bytes(32))
+    trace_id: Callable[[], str] = new_trace_id  # injectable so tests can pin it
     upload_limit_bytes: int = DEFAULT_UPLOAD_LIMIT
     idempotency_ttl_seconds: int = DEFAULT_IDEMPOTENCY_TTL_SECONDS
     clock: Callable[[], datetime] = _utc_now

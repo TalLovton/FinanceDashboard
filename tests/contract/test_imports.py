@@ -74,3 +74,20 @@ def test_unknown_import_and_job_are_404(client, auth):
 def test_error_envelope_has_no_html_and_json_only(client, auth):
     r = client.get("/v1/nope", headers=auth)
     assert r.headers["content-type"].startswith("application/json")
+
+
+def test_commit_with_row_errors_is_refused_until_partial_is_explicit(client, auth):
+    hdr = "id,source,date,kind,alias,category,amount_ils,currency,status,cycle\n"
+    body = "C1-900,C1,2026-12-14,expense,בדיקה,,-11,ILS,posted,\nC1-901,C1,2026-12-14,expense,בדיקה,,abc,ILS,posted,\n"
+    iid = _upload(client, auth, "bad.csv", data=(hdr + body).encode()).json()["importId"]
+    p = client.post(f"/v1/imports/{iid}/preview", headers=auth).json()
+    assert [e["rowNumber"] for e in p["errors"]] == [3] and p["validRowCount"] == 1
+    before = client.get("/v1/dashboard", params={"month": MONTH}, headers=auth).json()["dataVersion"]
+    refused = _commit(client, auth, iid, p["previewVersion"], key="p1")
+    assert refused.status_code == 422 and refused.json()["error"]["code"] == "PARTIAL_NOT_ALLOWED"
+    assert client.get("/v1/dashboard", params={"month": MONTH}, headers=auth).json()["dataVersion"] == before
+    ok = client.post(f"/v1/imports/{iid}/commit", json={"previewVersion": p["previewVersion"], "allowPartial": True},
+                     headers={**auth, "Idempotency-Key": "p2"})
+    assert ok.status_code == 202
+    job = client.get(f"/v1/jobs/{ok.json()['jobId']}", headers=auth).json()
+    assert job["counts"]["new"] == 1 and job["counts"]["rejected"] == 1

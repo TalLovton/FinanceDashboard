@@ -1,4 +1,6 @@
 """Savings-first plan: B = P - S, R = B - E, A from verified savings, gap = max(0, S - A). Agorot only."""
+import hashlib
+
 from services.domain.errors import AmountError, PlanError
 from services.domain.money import parse_amount
 from services.domain.ports import PlanRepository, PlanVersion
@@ -20,6 +22,12 @@ def validate(planned_income: int, savings_target: int, allow_deficit: bool) -> N
         raise PlanError("plan amounts must not be negative")
     if savings_target > planned_income and not allow_deficit:
         raise PlanError("savings target exceeds planned income; explicit deficit approval required")
+
+
+def plan_version(v: PlanVersion) -> str:
+    """Opaque version of one saved plan (for If-Match): changes whenever its month or values change."""
+    stamp = f"{v.effective_month}|{v.planned_income_agorot}|{v.savings_target_agorot}|{int(v.allow_deficit)}"
+    return hashlib.sha256(stamp.encode()).hexdigest()[:16]
 
 
 def set_plan(repo: PlanRepository, effective_month: str, planned_income: int, savings_target: int,
