@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { CommitAccepted, Dashboard, ImportCreated, Job, PlanOut, Preview, Transaction, TransactionPage } from "@/models";
+import type { CommitAccepted, Dashboard, ImportCreated, Job, PlanOut, Preview, Transaction, TransactionPage, UploadCreated } from "@/models";
 import { snapshot } from "./fixtures";
 
 /** Typed response bodies: if the contract types change, these stop compiling. Shapes follow the M2 Owner API. */
@@ -9,6 +9,7 @@ export interface Bodies {
   "PATCH /v1/transactions/:id": Transaction;
   "PUT /v1/plan/:month": PlanOut;
   "POST /v1/imports": ImportCreated;
+  "POST /v1/imports/uploads": UploadCreated;
   "POST /v1/imports/:id/preview": Preview;
   "POST /v1/imports/:id/commit": CommitAccepted;
   "GET /v1/jobs/:id": Job;

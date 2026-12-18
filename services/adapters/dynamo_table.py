@@ -91,8 +91,9 @@ class DynamoTable:
         out: list[dict] = []
         start: dict | None = None
         while True:
+            names = {"#pk": "pk", **({"#sk": "sk"} if prefix is not None or lte is not None else {})}
             kw: dict[str, Any] = dict(TableName=self.name, KeyConditionExpression=cond,
-                                      ExpressionAttributeNames={"#pk": "pk", "#sk": "sk"},
+                                      ExpressionAttributeNames=names,
                                       ExpressionAttributeValues=vals, ConsistentRead=True,
                                       ScanIndexForward=not reverse)
             if limit is not None:

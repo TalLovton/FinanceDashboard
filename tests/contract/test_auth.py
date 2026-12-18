@@ -16,7 +16,7 @@ def test_route_table_has_the_contract_routes(app):
     got = {f"{m} {p}" for m, p in _v1_routes(app)}
     assert got == {
         "GET /v1/dashboard", "GET /v1/transactions", "PATCH /v1/transactions/{id}", "PUT /v1/plan/{month}",
-        "POST /v1/imports", "POST /v1/imports/{id}/preview", "POST /v1/imports/{id}/commit",
+        "POST /v1/imports", "POST /v1/imports/uploads", "POST /v1/imports/{id}/preview", "POST /v1/imports/{id}/commit",
         "GET /v1/jobs/{id}", "POST /v1/sync",
     }
 

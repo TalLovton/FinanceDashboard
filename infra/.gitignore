@@ -1,0 +1,6 @@
+node_modules/
+cdk.out/
+cdk.context.json
+dist/
+# The root .gitignore ignores lib/ (Python template); the CDK stacks live in infra/lib and must be tracked.
+!lib/

@@ -4,6 +4,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 
+from services.adapters.cloud_uploads import CloudUploads
 from services.adapters.projection_store import ProjectionStore
 from services.adapters.sqlite_repo import SqliteRepository
 from services.domain.ports import SnapshotRepository
@@ -16,6 +17,7 @@ class Backend:
     repo: SnapshotRepository
     store: OwnerStorePort
     projection: ProjectionStore | None = None  # set in the cloud: the dashboard is served from CURRENT
+    uploads: CloudUploads | None = None  # set in the cloud: presigned upload to private S3 (UploadStrategy seam)
 
 
 def sqlite_backend(settings: Settings) -> Backend:

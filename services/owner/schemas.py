@@ -59,6 +59,27 @@ class ImportCreated(BaseModel):
     sizeBytes: int
 
 
+class UploadIn(_Strict):
+    sourceId: str
+    sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+    sizeBytes: Annotated[StrictInt, Field(gt=0)]
+    contentType: str
+
+
+class PresignedPost(BaseModel):
+    url: str
+    fields: dict[str, str]
+    maxBytes: int
+    expiresInSeconds: int
+
+
+class UploadCreated(BaseModel):
+    importId: str
+    sourceId: str
+    sizeBytes: int
+    upload: PresignedPost
+
+
 class PreviewRow(BaseModel):
     rowNumber: int
     date: str

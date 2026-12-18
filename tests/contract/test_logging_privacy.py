@@ -1,6 +1,7 @@
 import csv
 import io
 import logging
+import re
 
 from tests.contract.conftest import FIXTURES, MONTH
 
@@ -26,6 +27,8 @@ def test_logs_never_contain_merchants_amounts_or_tokens(client, auth, token, cap
     client.post(f"/v1/imports/{iid}/commit", json={"previewVersion": p["previewVersion"], "allowPartial": False},
                 headers={**auth, "Idempotency-Key": "log-1"})
     text = "\n".join(r.getMessage() for r in caplog.records)
+    # trace ids are random hex and can contain a short amount like "300" by chance (a ~7% flake): they carry no data
+    text = re.sub(r"trace=[0-9a-f]+", "trace=<id>", text)
     assert any(r.name == "owner.access" for r in caplog.records)  # the access log ran, and stayed clean
     for s in _sensitive():
         assert s not in text, s
