@@ -29,6 +29,7 @@ Nothing was deployed, bootstrapped, diffed against an account or called in AWS (
 5. **`ts-node` added** (needed by `cdk.json` to run `bin/app.ts`), beyond the approved list. `cdk-nag` approved by the owner.
 6. **S3 notification** uses CDK's notification custom resource (one extra CDK-managed Lambda and role in the App stack) because the bucket is in Core and Ingest in App; a direct wiring would create a dependency cycle.
 7. **Price data** came from AWS's public Price List offer files (plain HTTPS GET, no credentials), with the owner's approval, because search results lacked Frankfurt rates. The Budgets file returned 404, so its price is an assumption.
+9. **Commit omission, fixed in a follow-up:** the first M4b commit (`d3a943f`) left out `infra/lib/*.ts` because the root `.gitignore` has `lib/` (Python template). `infra/.gitignore` now ends with `!lib/`; the files are tracked in the follow-up commit.
 8. The hook interference is a process gap: the hook asks for a chat "yes, go ahead" but still blocks the command text. Not worked around.
 
 ## What synth cannot prove
