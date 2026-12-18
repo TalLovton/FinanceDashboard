@@ -92,3 +92,20 @@ export function createHttpClient(
     },
   };
 }
+
+/**
+ * Direct upload to private storage with a presigned POST form (the API never sees the bytes). No Authorization header and
+ * no cookies: the signed policy is the credential. The file must be the last form field.
+ */
+export async function postFormToStorage(
+  url: string,
+  fields: Record<string, string>,
+  file: Blob,
+  fetchImpl: typeof fetch = (...args) => fetch(...args),
+): Promise<void> {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.set(k, v);
+  form.set("file", file);
+  const res = await fetchImpl(url, { method: "POST", body: form, credentials: "omit" });
+  if (!res.ok) throw new ApiError(res.status === 413 ? 413 : 502, "UPLOAD_FAILED", "Upload to storage failed");
+}

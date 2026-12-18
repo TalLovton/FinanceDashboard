@@ -41,13 +41,18 @@ class DynamoOwnerStore:
             "expiresAt": int(now.timestamp()) + STAGED_TTL_SECONDS})
         return import_id
 
+    def _key(self, import_id: str, meta: dict | None) -> str:
+        # presigned uploads record their own key (inbox/<household>/<id>); multipart staging uses staging/
+        return (meta or {}).get("key") or f"{STAGING_PREFIX}{import_id}.bin"
+
     def staged(self, import_id: str) -> tuple[str, str, bytes] | None:
         meta = self._t.get(self._t.pk("STAGED"), f"UP#{import_id}")
-        data = self._objects.get(f"{STAGING_PREFIX}{import_id}.bin") if meta else None
+        data = self._objects.get(self._key(import_id, meta)) if meta else None
         return None if meta is None or data is None else (meta["sourceId"], meta["ext"], data)
 
     def discard(self, import_id: str) -> None:
-        self._objects.delete(f"{STAGING_PREFIX}{import_id}.bin")
+        meta = self._t.get(self._t.pk("STAGED"), f"UP#{import_id}")
+        self._objects.delete(self._key(import_id, meta))
         self._t.delete(self._t.pk("STAGED"), f"UP#{import_id}")
 
     # jobs ----------------------------------------------------------------------------------------------------

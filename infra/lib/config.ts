@@ -84,7 +84,8 @@ export function buildStageConfig(input: StageInput): StageConfig {
     if (webOrigin === undefined) throw new Error('prod synth refused: webOrigin (exact https origin) is required');
   }
   const cap = isProd ? 'Prod' : 'Dev';
-  const lambdaDir = text(input.lambdaDir, 'lambdaDir') ?? path.join(REPO_ROOT, 'build', 'lambda');
+  // Zips with fixtures (scripts/package_lambdas.sh) for mock mode; without them (--no-fixtures) for real-data mode.
+  const lambdaDir = text(input.lambdaDir, 'lambdaDir') ?? path.join(REPO_ROOT, 'build', fixtures ? 'lambda' : 'lambda-prod');
   return {
     stage,
     isProd,

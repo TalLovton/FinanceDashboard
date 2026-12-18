@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { Preview } from "@/models";
 import { api } from "@/services/endpoints";
+import { uploadFile } from "@/services/uploads";
 import { newIdempotencyKey } from "@/services/http";
 import { toFailure, type Failure } from "./remote";
 
@@ -35,8 +36,8 @@ export function useImportFlow(): UseImportFlow {
     idemKey.current = null;
     setState({ phase: "uploading", sourceId, fileName: file.name });
     try {
-      const created = await api.createImport(sourceId, file);
-      const preview = await api.previewImport(created.importId);
+      const importId = await uploadFile(api, sourceId, file);
+      const preview = await api.previewImport(importId);
       setState({ phase: "preview", sourceId, fileName: file.name, preview });
     } catch (e) {
       setState({ phase: "idle", error: toFailure(e) });

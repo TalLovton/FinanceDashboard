@@ -17,10 +17,11 @@ Rules: **Query only, never Scan.** Strongly consistent reads, `LastEvaluatedKey`
 | Rule | `H#h#RULES` | `MERCHANT#<norm>` | category, origin |
 | Duplicate flag | `H#h#DUP` | `T#<uuid>` | (empty) the set of currently flagged transactions |
 | Plan | `H#h#PLAN` | `MONTH#yyyy-mm` | effectiveMonth, plannedIncomeAgorot, savingsTargetAgorot, allowDeficit. `plan_for_month` = Query `sk <= MONTH#m`, descending, Limit 1 |
-| Job | `H#h#JOBS` | `JOB#<uuid>` | status, stage, dataVersion?, counts?, errorCode?, createdAt |
+| Job | `H#h#JOBS` | `JOB#<uuid>` (a presigned upload's preview job uses its importId: status `needs_review`, stage `preview`) | status, stage, dataVersion?, counts?, errorCode?, createdAt |
 | Ingest delivery | `H#h#JOBS` | `OBJ#<s3 key>#<etag>` | jobId. Conditional put: a re-delivered S3 event is a no-op |
 | Idempotency key | `H#h#IDEM` | `KEY#<key>` | requestHash, status, response, expiresAt (TTL) |
-| Staged upload | `H#h#STAGED` | `UP#<uuid>` | sourceId, ext, size, createdAt, expiresAt (the bytes live in private S3) |
+| Staged upload | `H#h#STAGED` | `UP#<uuid>` | sourceId, ext, size, createdAt, expiresAt (the bytes live in private S3). Presigned uploads (M4c) also carry `sha256` and `key` = `inbox/<h>/<importId>`; multipart staging has no `key` (bytes at `staging/<id>.bin`) |
+| Source (real-data mode) | `H#h#SOURCES` | `SRC#<sourceId>` | kind (`checking`\|`card`), name, currency, coverageStart, coverageEnd. Read at cold start when `MOCK_MODE=false`; the owner defines these (no API yet) |
 | Projection page | `H#h#V#<version>#M#yyyy-mm` | `SUMMARY#<all\|sourceId>` | dataVersion, body (JSON string of the dashboard snapshot) |
 | Projection manifest | `H#h#VERS` | `V#<version>` | dataVersion, pageCount, pages (`month\|filter`) |
 | Projection pointer | `H#h#VERS` | `CURRENT` | ver. Swapped with a condition on the previous value |

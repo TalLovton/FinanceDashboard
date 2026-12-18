@@ -25,9 +25,10 @@ export interface AppStackProps extends StackProps {
   readonly userPoolClient: cognito.IUserPoolClient;
 }
 
-/** Key prefixes used by the code: owner staging (services/adapters/dynamo_owner_store.py), ingest inbox (services/ingest/handler.py). */
-export const STAGING_PREFIX = 'staging/';
+/** Presigned uploads land in inbox/<household>/<importId> (services/adapters/cloud_uploads.py). One prefix for everything. */
 export const INBOX_PREFIX = 'inbox/';
+/** Must equal OWNER_SUBS_PLACEHOLDER in services/config.py (asserted in infra/test): matches no user, real-data mode refuses it. */
+export const OWNER_SUBS_PLACEHOLDER = 'unset-until-owner-user-exists';
 
 const HTTP_METHODS: Record<string, apigwv2.HttpMethod> = {
   get: apigwv2.HttpMethod.GET,
@@ -66,7 +67,7 @@ export class AppStack extends Stack {
     // until then the placeholder matches nobody and the Owner API answers 403 (fails closed).
     const ownerSubs = new CfnParameter(this, 'OwnerSubs', {
       type: 'String',
-      default: 'unset-until-owner-user-exists',
+      default: OWNER_SUBS_PLACEHOLDER,
       description: 'Comma-separated Cognito sub values allowed to use the Owner API.',
     });
     const alertEmail = new CfnParameter(this, 'BudgetAlertEmail', {
@@ -102,7 +103,8 @@ export class AppStack extends Stack {
       return { fn, role };
     };
 
-    // --- Owner API: table read/write (no Scan), staged uploads only. No secret access.
+    // --- Owner API: table read/write (no Scan). S3: presign (PutObject permission is what a presigned POST is signed
+    // with), read the uploaded object for preview/commit, delete it once decided (D9). Only inbox/*. No secret access.
     const owner = mk('Owner', 'services.owner.lambda_handler.handler', {
       memory: 512,
       timeoutSec: 29,
@@ -117,7 +119,7 @@ export class AppStack extends Stack {
     owner.role.addToPolicy(new iam.PolicyStatement({ actions: DYNAMO_RW, resources: [table.tableArn] }));
     owner.role.addToPolicy(new iam.PolicyStatement({
       actions: ['s3:PutObject', 's3:GetObject', 's3:DeleteObject'],
-      resources: [`${props.bucketArn}/${STAGING_PREFIX}*`],
+      resources: [`${props.bucketArn}/${INBOX_PREFIX}*`],
     }));
 
     // --- Ingest & Analytics: reads the inbox, writes the table. Reserved concurrency 1 (one import at a time).
@@ -129,7 +131,7 @@ export class AppStack extends Stack {
     });
     ingest.role.addToPolicy(new iam.PolicyStatement({ actions: DYNAMO_RW, resources: [table.tableArn] }));
     ingest.role.addToPolicy(new iam.PolicyStatement({
-      actions: ['s3:GetObject'], // the code never deletes; the 1-day lifecycle removes the file (D9)
+      actions: ['s3:GetObject'], // preview only: it never writes or deletes; the owner's commit deletes, the 1-day lifecycle is the backstop (D9)
       resources: [`${props.bucketArn}/${INBOX_PREFIX}*`],
     }));
     bucket.addEventNotification(s3.EventType.OBJECT_CREATED, new s3n.LambdaDestination(ingest.fn), { prefix: INBOX_PREFIX });
@@ -217,7 +219,7 @@ export class AppStack extends Stack {
     // Findings acknowledged with a written reason (cdk-nag, AwsSolutions pack).
     Validations.of(this).acknowledge({
       id: 'AwsSolutions-IAM5',
-      reason: 'Object-level S3 access is scoped to one key prefix (staging/* or inbox/*) of one bucket; the S3 notification handler needs s3:PutBucketNotification on * because the API has no resource-level scoping.',
+      reason: 'Object-level S3 access is scoped to one key prefix (inbox/*) of one bucket; the S3 notification handler needs s3:PutBucketNotification on * because the API has no resource-level scoping.',
     });
     Validations.of(this).acknowledge({
       id: 'AwsSolutions-IAM4',

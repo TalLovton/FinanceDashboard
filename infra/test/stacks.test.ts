@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { Match, Template } from 'aws-cdk-lib/assertions';
+import { OWNER_SUBS_PLACEHOLDER } from '../lib/app-stack';
 import { buildStageConfig } from '../lib/config';
 import { build, Built, DEV, PROD, actionsOf, statementsByRole } from './helpers';
 
@@ -65,6 +66,14 @@ describe('FinanceDevCore', () => {
     expect(count(b.coreT, 'AWS::Cognito::UserPoolDomain')).toBe(0);
   });
 
+  test('bucket CORS for the browser POST: exact origins, POST only (dev adds localhost)', () => {
+    b.coreT.hasResourceProperties('AWS::S3::Bucket', {
+      CorsConfiguration: { CorsRules: [Match.objectLike({ AllowedMethods: ['POST'], AllowedOrigins: ['https://dev.example.com', 'http://localhost:5173'] })] },
+    });
+    const rules = Object.values(b.coreT.findResources('AWS::S3::Bucket'))[0].Properties.CorsConfiguration.CorsRules;
+    expect(JSON.stringify(rules)).not.toMatch(/"AllowedOrigins":\[[^\]]*\*/);
+  });
+
   test('no Secrets Manager secret in v1', () => {
     expect(count(b.coreT, 'AWS::SecretsManager::Secret')).toBe(0);
   });
@@ -122,7 +131,8 @@ describe('FinanceDevApp', () => {
     });
     const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'contracts', 'owner-api.openapi.json'), 'utf-8'));
     const expected = Object.entries(spec.paths).flatMap(([p, ops]) => Object.keys(ops as object).map((m) => `${m.toUpperCase()} ${p}`)).sort();
-    expect(expected).toHaveLength(9);
+    expect(expected).toHaveLength(10); // 9 + POST /v1/imports/uploads (M4c)
+    expect(expected).toContain('POST /v1/imports/uploads');
     const routes = Object.values(b.appT.findResources('AWS::ApiGatewayV2::Route'));
     expect(routes.map((r) => r.Properties.RouteKey).sort()).toEqual(expected);
     for (const r of routes) expect(r.Properties.AuthorizationType).toBe('JWT');
@@ -151,11 +161,12 @@ describe('FinanceDevApp', () => {
     }
     const owner = actionsOf(roles[key('Owner')]);
     expect(owner).toEqual(expect.arrayContaining(['dynamodb:Query', 'dynamodb:GetItem', 's3:PutObject']));
-    expect(JSON.stringify(roles[key('Owner')])).toContain('/staging/*');
-    expect(JSON.stringify(roles[key('Owner')])).not.toContain('/inbox/');
+    // Owner: presign (PutObject), read for preview/commit, delete once decided. inbox/* only; no staging prefix any more.
+    expect(owner).toEqual(expect.arrayContaining(['s3:PutObject', 's3:GetObject', 's3:DeleteObject']));
+    expect(JSON.stringify(roles[key('Owner')])).toContain('/inbox/*');
+    expect(JSON.stringify(roles[key('Owner')])).not.toContain('staging');
     const ingest = actionsOf(roles[key('Ingest')]);
-    expect(ingest).toContain('s3:GetObject');
-    expect(ingest).not.toContain('s3:PutObject');
+    expect(ingest.filter((a) => a.startsWith('s3:'))).toEqual(['s3:GetObject']); // preview only: read, nothing else
     expect(JSON.stringify(roles[key('Ingest')])).toContain('/inbox/*');
     const bank = actionsOf(roles[key('BankSync')]);
     expect(bank.filter((a) => a.startsWith('s3:'))).toEqual([]);
@@ -210,6 +221,35 @@ describe('FinanceDevApp', () => {
     if (fs.existsSync(report)) {
       const text = fs.readFileSync(report, 'utf-8');
       expect(text).not.toMatch(/"severity":\s*"error"/i);
+    }
+  });
+});
+
+describe('M4c wiring', () => {
+  test('the OwnerSubs placeholder equals the one real-data mode refuses (services/config.py)', () => {
+    const py = fs.readFileSync(path.join(__dirname, '..', '..', 'services', 'config.py'), 'utf-8');
+    const m = /OWNER_SUBS_PLACEHOLDER = "([^"]+)"/.exec(py);
+    expect(m).not.toBeNull();
+    expect(OWNER_SUBS_PLACEHOLDER).toBe(m![1]);
+    const b = build(DEV);
+    const params = b.appT.toJSON().Parameters;
+    expect(params.OwnerSubs.Default).toBe(m![1]);
+  });
+
+  test('real-data stacks use the zips packaged without fixtures; mock stacks use the ones with fixtures', () => {
+    expect(buildStageConfig({ ...DEV }).lambdaDir).toMatch(/build[\\/]lambda$/);
+    expect(buildStageConfig({ ...PROD }).lambdaDir).toMatch(/build[\\/]lambda-prod$/);
+    expect(buildStageConfig({ stage: 'dev', fixtures: 'false' }).lambdaDir).toMatch(/lambda-prod$/);
+  });
+
+  test('every function runs with MOCK_MODE from the stage and none is given a fixture path', () => {
+    const dev = build(DEV), prod = build(PROD);
+    for (const [b, mock] of [[dev, 'true'], [prod, 'false']] as const) {
+      for (const f of Object.values(b.appT.findResources('AWS::Lambda::Function'))) {
+        if (!f.Properties.Handler?.startsWith('services.')) continue;
+        expect(f.Properties.Environment.Variables.MOCK_MODE).toBe(mock);
+        expect(JSON.stringify(f.Properties.Environment.Variables)).not.toMatch(/FIXTURES/);
+      }
     }
   });
 });

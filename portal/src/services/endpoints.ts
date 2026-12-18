@@ -2,7 +2,7 @@
  * Typed wrappers over the Owner API (one function per endpoint). Responses are checked for their key fields at this
  * boundary before the rest of the app trusts them. Nothing here logs request or response content.
  */
-import type { CommitAccepted, Dashboard, ImportCreated, Job, PlanIn, PlanOut, Preview, Transaction, TransactionPage } from "@/models";
+import type { CommitAccepted, Dashboard, ImportCreated, Job, PlanIn, PlanOut, Preview, Transaction, TransactionPage, UploadCreated } from "@/models";
 import { createHttpClient, type HttpClient } from "./http";
 
 export class ShapeError extends Error {
@@ -67,6 +67,11 @@ export function createEndpoints(http: HttpClient) {
       form.set("file", file);
       const v = await http.request<unknown>("/v1/imports", { method: "POST", formData: form, signal: o.signal });
       return expectKeys<ImportCreated>(v, ["importId"], "import");
+    },
+    /** Cloud mode: announce the file and get a presigned POST. Local mode answers 409 PRESIGNED_UPLOAD_UNAVAILABLE. */
+    async createUpload(body: { sourceId: string; sha256: string; sizeBytes: number; contentType: string }, o: Signal = {}): Promise<UploadCreated> {
+      const v = await http.request<unknown>("/v1/imports/uploads", { method: "POST", body, signal: o.signal });
+      return expectKeys<UploadCreated>(v, ["importId", "upload"], "upload");
     },
     async previewImport(importId: string, o: Signal = {}): Promise<Preview> {
       const v = await http.request<unknown>(`/v1/imports/${encodeURIComponent(importId)}/preview`, { method: "POST", signal: o.signal });

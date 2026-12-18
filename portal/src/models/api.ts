@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/imports/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a presigned upload (cloud) */
+        post: operations["create_upload_v1_imports_uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/imports/{id}/commit": {
         parameters: {
             query?: never;
@@ -267,6 +284,19 @@ export interface components {
             /** Savingstargetagorot */
             savingsTargetAgorot: number;
         };
+        /** PresignedPost */
+        PresignedPost: {
+            /** Expiresinseconds */
+            expiresInSeconds: number;
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+            /** Maxbytes */
+            maxBytes: number;
+            /** Url */
+            url: string;
+        };
         /** PreviewCoverage */
         PreviewCoverage: {
             /** End */
@@ -366,6 +396,27 @@ export interface components {
             categoryOverride?: string | null;
             /** Reviewdecision */
             reviewDecision?: string | null;
+        };
+        /** UploadCreated */
+        UploadCreated: {
+            /** Importid */
+            importId: string;
+            /** Sizebytes */
+            sizeBytes: number;
+            /** Sourceid */
+            sourceId: string;
+            upload: components["schemas"]["PresignedPost"];
+        };
+        /** UploadIn */
+        UploadIn: {
+            /** Contenttype */
+            contentType: string;
+            /** Sha256 */
+            sha256: string;
+            /** Sizebytes */
+            sizeBytes: number;
+            /** Sourceid */
+            sourceId: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -590,6 +641,75 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_upload_v1_imports_uploads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadCreated"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

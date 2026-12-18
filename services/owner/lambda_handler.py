@@ -9,7 +9,9 @@ from typing import Any
 
 from mangum import Mangum
 
+from services.adapters.cloud_uploads import CloudUploads, S3Presigner
 from services.adapters.dynamo_owner_store import DynamoOwnerStore
+from services.adapters.dynamo_table import DynamoTable
 from services.adapters.object_store import S3ObjectStore
 from services.adapters.projection_store import ProjectionStore
 from services.config import owner_config
@@ -30,8 +32,9 @@ def build_app(env: dict | None = None, ddb: Any = None, s3: Any = None):
     deps = runtime.build_deps(cfg, ddb)
     store = DynamoOwnerStore(ddb, cfg.table_name, S3ObjectStore(s3, cfg.bucket_name))
     settings = Settings(sources=deps.sources, coverage=deps.coverage, as_of=deps.as_of, verifier=DENY_ALL,
-                        demo=True, claims=ClaimsPolicy(cfg.owner_subs, cfg.client_ids, cfg.issuer))
-    return create_app(settings, Backend(deps.repo, store, ProjectionStore(ddb, cfg.table_name)))
+                        demo=deps.demo, claims=ClaimsPolicy(cfg.owner_subs, cfg.client_ids, cfg.issuer))
+    uploads = CloudUploads(DynamoTable(ddb, cfg.table_name), S3Presigner(s3, cfg.bucket_name))
+    return create_app(settings, Backend(deps.repo, store, ProjectionStore(ddb, cfg.table_name), uploads))
 
 
 def handler(event: dict, context: Any = None) -> dict:

@@ -4,12 +4,15 @@
 # Needs network only to download wheels from the package index (no AWS involved).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# --no-fixtures: real-data zips (build/lambda-prod): the synthetic fixtures are NOT shipped (MOCK_MODE=false refuses them).
 OUT=build/lambda
+FIXTURES_ITEM="fixtures"
+if [ "${1:-}" = "--no-fixtures" ]; then OUT=build/lambda-prod; FIXTURES_ITEM=""; fi
 rm -rf "$OUT" && mkdir -p "$OUT"
 
 # function -> third-party packages (transitives resolved by uv) and first-party code it ships (bash 3.2 compatible)
 pkgs() { case "$1" in owner) echo "fastapi mangum openpyxl python-multipart";; ingest) echo "openpyxl";; *) echo "";; esac; }
-COMMON="services/__init__.py services/config.py services/runtime.py services/domain services/imports services/adapters services/ingest fixtures"
+COMMON="services/__init__.py services/config.py services/runtime.py services/domain services/imports services/adapters services/ingest $FIXTURES_ITEM"
 code() { case "$1" in owner) echo "$COMMON services/owner";; ingest) echo "$COMMON";; *) echo "$COMMON services/bank_sync";; esac; }
 
 for fn in owner ingest bank_sync; do

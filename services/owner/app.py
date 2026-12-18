@@ -17,6 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from services.adapters.cloud_uploads import CONTENT_TYPES, MAX_UPLOAD_BYTES
 from services.adapters.projection_store import ALL
 from services.domain import plan as plan_mod
 from services.domain.categorize import Category, apply_manual_override
@@ -208,9 +209,28 @@ def create_app(settings: Settings, backend: Backend | None = None) -> FastAPI:
 
         return run_idempotent(store, settings, key, "PUT", f"/v1/plan/{month}", body.model_dump(), handler)
 
-    @app.post("/v1/imports", status_code=201, response_model=sc.ImportCreated, responses=_only(401, 413, 422),
+    @app.post("/v1/imports/uploads", status_code=201, response_model=sc.UploadCreated,
+              responses=_only(401, 409, 413, 422), summary="Start a presigned upload (cloud)")
+    async def create_upload(body: sc.UploadIn, _: OwnerDep):
+        if backend.uploads is None:
+            raise ApiError(409, "PRESIGNED_UPLOAD_UNAVAILABLE", "Presigned upload is not available in this mode.")
+        if body.sourceId not in settings.sources:
+            raise ApiError(422, "UNKNOWN_SOURCE", "Unknown source.")
+        if body.contentType not in CONTENT_TYPES:
+            raise ApiError(422, "UNSUPPORTED_TYPE", "Only .csv and .xlsx files are supported.")
+        if body.sizeBytes > MAX_UPLOAD_BYTES:
+            raise ApiError(413, "FILE_TOO_LARGE", "The file exceeds the size limit.")
+        import_id, up = backend.uploads.begin(body.sourceId, body.contentType, body.sizeBytes, body.sha256,
+                                              settings.clock())
+        return sc.UploadCreated(importId=import_id, sourceId=body.sourceId, sizeBytes=body.sizeBytes,
+                                upload=sc.PresignedPost(url=up.url, fields=up.fields, maxBytes=up.max_bytes,
+                                                        expiresInSeconds=up.expires_in))
+
+    @app.post("/v1/imports", status_code=201, response_model=sc.ImportCreated, responses=_only(401, 409, 413, 422),
               summary="Upload a file for import")
     async def create_import(_: OwnerDep, sourceId: Annotated[str, Form()], file: Annotated[UploadFile, File()]):
+        if backend.uploads is not None:  # cloud: bytes never travel through API Gateway
+            raise ApiError(409, "PRESIGNED_UPLOAD_REQUIRED", "Use POST /v1/imports/uploads in this mode.")
         if sourceId not in settings.sources:
             raise ApiError(422, "UNKNOWN_SOURCE", "Unknown source.")
         ext = Path(file.filename or "").suffix.lower()
@@ -294,4 +314,15 @@ def settings_from_env() -> Settings:
                          seed=os.environ.get("OWNER_SEED_DEMO", "") == "1")
 
 
-app = create_app(settings_from_env())
+_app: FastAPI | None = None
+
+
+def __getattr__(name: str):
+    """`services.owner.app:app` for uvicorn and the OpenAPI export, built on first use. The Lambda imports only
+    `create_app`, so a package without fixtures (real-data zips) imports this module without touching them."""
+    global _app
+    if name == "app":
+        if _app is None:
+            _app = create_app(settings_from_env())
+        return _app
+    raise AttributeError(name)

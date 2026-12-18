@@ -52,6 +52,13 @@ export class CoreStack extends Stack {
           abortIncompleteMultipartUploadAfter: Duration.days(1),
         },
       ],
+      // Browser upload with a presigned POST needs CORS on the bucket: exact origins only, POST only.
+      cors: [{
+        allowedMethods: [s3.HttpMethods.POST],
+        allowedOrigins: [...(cfg.webOrigin ? [cfg.webOrigin] : []), ...(cfg.allowLocalhost ? [LOCAL_ORIGIN] : [])],
+        allowedHeaders: ['*'],
+        maxAge: 3600,
+      }],
       removalPolicy: removal, // no autoDeleteObjects: it would add a custom-resource Lambda; lifecycle empties the bucket
     });
 

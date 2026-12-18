@@ -1,24 +1,33 @@
-"""Ingest Lambda: S3 ObjectCreated (inbox/<sourceId>/<file>) -> import -> new projection version.
+"""Ingest Lambda: S3 ObjectCreated (inbox/<household>/<importId>) -> PREVIEW ONLY -> job `needs_review`.
+
+The owner uploaded with a presigned POST; the table holds what was announced (source, size, sha256). This handler checks
+the object against it and builds the preview; it never commits. Commit is the owner's explicit step
+(`POST /v1/imports/{id}/commit`), which keeps "preview, then explicit confirm" (02-Engineering) in cloud mode.
 
 Idempotent on (key, etag): a re-delivered event is a no-op once the first delivery finished. A bad file fails its job and
 leaves the ledger and CURRENT untouched. Logs: operation id, timing, counts and status only (never names or values).
 """
 from __future__ import annotations
 
+import hashlib
 import logging
+import re
 import time
 import urllib.parse
 import uuid
 from typing import Any
 
+from services.adapters.cloud_uploads import INBOX_PREFIX
 from services.adapters.dynamo_table import DynamoTable
 from services.adapters.object_store import S3ObjectStore
 from services.config import ingest_config
 from services.domain.errors import FileImportError
-from services.ingest.pipeline import Deps, run_import
+from services.imports.preview import build_preview
+from services.ingest.pipeline import Deps
 
 log = logging.getLogger("ingest")
-INBOX = "inbox/"
+INBOX = INBOX_PREFIX
+_ID = re.compile(r"^[0-9a-f-]{36}$")
 _state: dict[str, Any] = {}
 
 
@@ -43,6 +52,26 @@ def process_event(event: dict, deps: Deps, table: DynamoTable, objects: Any) -> 
     return {"processed": len(results), "results": results}
 
 
+def _check(key: str, deps: Deps, table: DynamoTable, objects: Any) -> tuple[str | None, int]:
+    """Returns (error code or None, previewed row count)."""
+    parts = key.split("/")
+    if (not key.startswith(INBOX) or len(parts) != 3 or parts[1] != table.household or not _ID.match(parts[2])):
+        return "BAD_KEY", 0
+    meta = table.get(table.pk("STAGED"), f"UP#{parts[2]}")
+    if meta is None or meta.get("key") != key:
+        return "UNKNOWN_UPLOAD", 0
+    source = deps.sources.get(meta["sourceId"])
+    if source is None:
+        return "UNKNOWN_SOURCE", 0
+    data = objects.get(key)
+    if data is None:
+        return "OBJECT_MISSING", 0
+    if len(data) != meta["size"] or hashlib.sha256(data).hexdigest() != meta.get("sha256"):
+        return "HASH_MISMATCH", 0
+    preview = build_preview(source, data, "upload" + meta["ext"])
+    return None, preview.row_count
+
+
 def _one(rec: dict, deps: Deps, table: DynamoTable, objects: Any) -> dict:
     op, started = uuid.uuid4().hex[:12], time.monotonic()
     s3 = rec.get("s3", {})
@@ -53,41 +82,26 @@ def _one(rec: dict, deps: Deps, table: DynamoTable, objects: Any) -> dict:
     if prior and prior.get("state") == "done":
         log.info("ingest op=%s status=duplicate_delivery ms=%d", op, _ms(started))
         return {"status": "duplicate_delivery", "jobId": prior["jobId"]}
-    job_id = prior["jobId"] if prior else str(uuid.uuid4())
+    # the job id of an upload is its import id, so the client polls GET /v1/jobs/{importId}
+    job_id = key.split("/")[-1] if _ID.match(key.split("/")[-1]) else str(uuid.uuid4())
     table.put(pk, sk, {"jobId": job_id, "state": "running"})
-    outcome_status, counts, version, code = "failed", None, None, None
+    code: str | None = None
     try:
-        parts = key.split("/")
-        if not key.startswith(INBOX) or len(parts) != 3 or not parts[2]:
-            code = "BAD_KEY"
-        else:
-            data = objects.get(key)
-            if data is None:
-                code = "OBJECT_MISSING"
-            else:
-                out = run_import(deps, parts[1], data, parts[2], allow_partial=False)
-                outcome_status, counts, version, code = out.status, out.counts, out.data_version, out.error_code
+        code, _rows = _check(key, deps, table, objects)
     except FileImportError as exc:
         code = exc.code.upper()
     except Exception:  # never log the exception text: it may quote file content
         code = "INGEST_FAILED"
         log.error("ingest op=%s status=error ms=%d", op, _ms(started))
-    _write_job(table, job_id, outcome_status, version, counts, code, deps)
+    status = "failed" if code else "needs_review"
+    _write_job(table, job_id, status, code, deps)
     table.put(pk, sk, {"jobId": job_id, "state": "done"})
-    log.info("ingest op=%s status=%s counts=%s ms=%d", op, outcome_status, counts, _ms(started))
-    return {"status": outcome_status, "jobId": job_id, "dataVersion": version, "errorCode": code}
+    log.info("ingest op=%s status=%s ms=%d", op, status, _ms(started))
+    return {"status": status, "jobId": job_id, "errorCode": code}
 
 
-def _write_job(table: DynamoTable, job_id: str, status: str, version: str | None, counts: dict | None,
-               code: str | None, deps: Deps) -> None:
-    import json
-
-    item: dict[str, Any] = {"status": "complete" if status in ("complete", "duplicate_file") else status,
-                            "stage": "done", "createdAt": deps.clock().isoformat()}
-    if version:
-        item["dataVersion"] = version
-    if counts is not None:
-        item["counts"] = json.dumps(counts)
+def _write_job(table: DynamoTable, job_id: str, status: str, code: str | None, deps: Deps) -> None:
+    item: dict[str, Any] = {"status": status, "stage": "preview", "createdAt": deps.clock().isoformat()}
     if code:
         item["errorCode"] = code
     table.put(table.pk("JOBS"), f"JOB#{job_id}", item)
