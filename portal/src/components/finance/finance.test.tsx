@@ -66,6 +66,14 @@ describe("SavingsCard", () => {
     expectNoPhysicalClasses();
     await expectNoAxeViolations(container);
   });
+  it("shows actual income against the plan and the accounting surplus, with the server values and an explanation (T08)", () => {
+    renderUi(<SavingsCard plan={{ ...snap.plan, actualIncome: 1400000, incomeVsPlan: -100000, accountingSurplus: 804000 }} />);
+    const surplus = screen.getByText("עודף חשבונאי").closest("div");
+    expect(surplus).toHaveTextContent("8,040");
+    expect(screen.getByText("הכנסה בפועל").closest("div")).toHaveTextContent("14,000");
+    expect(screen.getByText("הפרש מול ההכנסה המתוכננת").closest("div")).toHaveTextContent(/-1,000|1,000-/);
+    expect(screen.getByText(/שונה מתזרים הבנק/)).toBeInTheDocument();
+  });
   it("switches to the overrun state with a negative remaining amount", () => {
     renderUi(<SavingsCard plan={{ ...snap.plan, overspend: true, remainingBudget: -45000 }} />);
     expect(screen.getByText("חריגה")).toBeInTheDocument();

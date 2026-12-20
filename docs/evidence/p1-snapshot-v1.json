@@ -251,28 +251,32 @@
       "expenseAgorot": 0,
       "incomeAgorot": 0,
       "partial": true,
-      "targetAgorot": 1200000
+      "targetAgorot": 1200000,
+      "hasData": false
     },
     {
       "month": "2026-10",
       "expenseAgorot": 546000,
       "incomeAgorot": 1400000,
       "partial": false,
-      "targetAgorot": 1200000
+      "targetAgorot": 1200000,
+      "hasData": true
     },
     {
       "month": "2026-11",
       "expenseAgorot": 546000,
       "incomeAgorot": 1400000,
       "partial": false,
-      "targetAgorot": 1200000
+      "targetAgorot": 1200000,
+      "hasData": true
     },
     {
       "month": "2026-12",
       "expenseAgorot": 596000,
       "incomeAgorot": 1400000,
       "partial": false,
-      "targetAgorot": 1200000
+      "targetAgorot": 1200000,
+      "hasData": true
     }
   ],
   "sources": [

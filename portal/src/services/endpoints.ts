@@ -3,7 +3,7 @@
  * boundary before the rest of the app trusts them. Nothing here logs request or response content.
  */
 import type { CommitAccepted, Dashboard, ImportCreated, Job, PlanIn, PlanOut, Preview, Transaction, TransactionPage, UploadCreated } from "@/models";
-import { createHttpClient, type HttpClient } from "./http";
+import { ApiError, createHttpClient, type HttpClient } from "./http";
 
 export class ShapeError extends Error {
   constructor(what: string) {
@@ -22,6 +22,8 @@ export interface DashboardQuery {
   month?: string;
   sourceId?: string;
   version?: string;
+  /** Show only the latest 3, 6 or 12 trend months (the server trims; nothing else changes). */
+  months?: 3 | 6 | 12;
 }
 
 export interface TransactionQuery {
@@ -57,9 +59,24 @@ export function createEndpoints(http: HttpClient) {
         method: "PATCH", ifMatch: revision, body: { reviewDecision: decision },
       });
     },
-    async putPlan(month: string, body: PlanIn, idempotencyKey: string): Promise<PlanOut> {
-      const v = await http.request<unknown>(`/v1/plan/${month}`, { method: "PUT", body, idempotencyKey });
+    /** The plan in force for a month with its version, or null when none applies yet (404 PLAN_NOT_SET). */
+    async getPlan(month: string, o: Signal = {}): Promise<PlanOut | null> {
+      try {
+        const v = await http.request<unknown>(`/v1/plan/${month}`, { signal: o.signal });
+        return expectKeys<PlanOut>(v, ["effectiveMonth", "planVersion"], "plan");
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return null;
+        throw e;
+      }
+    },
+    /** `planVersion` (from getPlan) makes the server refuse the write with 409 if someone else changed the plan. */
+    async putPlan(month: string, body: PlanIn, idempotencyKey: string, planVersion?: string): Promise<PlanOut> {
+      const v = await http.request<unknown>(`/v1/plan/${month}`, { method: "PUT", body, idempotencyKey, ifMatch: planVersion });
       return expectKeys<PlanOut>(v, ["effectiveMonth", "plannedIncomeAgorot", "savingsTargetAgorot"], "plan");
+    },
+    /** The CSV export (UTF-8 with BOM). `sourceId` exports one source, which is also the restore unit. */
+    async exportCsv(q: { sourceId?: string; from?: string; to?: string } = {}): Promise<Blob> {
+      return http.requestBlob("/v1/export", { query: { format: "csv", ...q } });
     },
     async createImport(sourceId: string, file: File, o: Signal = {}): Promise<ImportCreated> {
       const form = new FormData();

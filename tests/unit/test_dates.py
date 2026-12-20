@@ -1,9 +1,10 @@
 """B1 date parsing: ISO, Israeli DD/MM/YYYY and DD.MM.YYYY, real Excel cells; ambiguity is an error."""
-from datetime import date, datetime
+import time
+from datetime import UTC, date, datetime, timedelta, timezone
 
 import pytest
 
-from services.domain.dates import ACCOUNTING_TZ, parse_date
+from services.domain.dates import ACCOUNTING_TZ, accounting_date, parse_date
 from services.domain.errors import DateParseError
 
 
@@ -49,3 +50,32 @@ def test_parse_date_rejects_non_date_types() -> None:
 
 def test_accounting_timezone_constant() -> None:
     assert ACCOUNTING_TZ == "Asia/Jerusalem"
+
+
+# ---- M5: accounting date from an instant (travel timezone, clock changes) -----------------------
+def test_accounting_date_uses_israel_time_not_the_host_zone(monkeypatch) -> None:
+    instant = datetime(2026, 12, 14, 22, 30, tzinfo=UTC)  # 00:30 on the 15th in Israel (UTC+2)
+    for host_tz in ("America/New_York", "Asia/Tokyo", "UTC"):  # a laptop abroad must not move the date
+        monkeypatch.setenv("TZ", host_tz)
+        time.tzset()
+        assert accounting_date(instant) == date(2026, 12, 15)
+    # the same instant written in a traveller's own offset is the same accounting day
+    assert accounting_date(instant.astimezone(timezone(timedelta(hours=-5)))) == date(2026, 12, 15)
+
+
+def test_accounting_date_around_both_clock_changes() -> None:
+    # spring forward: Friday 2026-03-27 02:00 local (= 00:00 UTC) jumps to 03:00, so the day boundary moves 22:00Z -> 21:00Z
+    assert accounting_date(datetime(2026, 3, 26, 21, 59, tzinfo=UTC)) == date(2026, 3, 26)   # 23:59 winter
+    assert accounting_date(datetime(2026, 3, 26, 22, 0, tzinfo=UTC)) == date(2026, 3, 27)    # 00:00 winter
+    assert accounting_date(datetime(2026, 3, 27, 20, 59, tzinfo=UTC)) == date(2026, 3, 27)   # 23:59 summer
+    assert accounting_date(datetime(2026, 3, 27, 21, 0, tzinfo=UTC)) == date(2026, 3, 28)    # 00:00 summer
+    # fall back: Sunday 2026-10-25 02:00 -> 01:00 (UTC+3 -> UTC+2)
+    assert accounting_date(datetime(2026, 10, 24, 20, 59, tzinfo=UTC)) == date(2026, 10, 24)  # 23:59 summer
+    assert accounting_date(datetime(2026, 10, 24, 21, 0, tzinfo=UTC)) == date(2026, 10, 25)   # 00:00 summer
+    assert accounting_date(datetime(2026, 10, 25, 21, 59, tzinfo=UTC)) == date(2026, 10, 25)  # 23:59 winter
+    assert accounting_date(datetime(2026, 10, 25, 22, 0, tzinfo=UTC)) == date(2026, 10, 26)   # 00:00 winter
+
+
+def test_accounting_date_rejects_naive_datetimes() -> None:
+    with pytest.raises(ValueError):
+        accounting_date(datetime(2026, 12, 15, 12, 0))

@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { MASK } from "@/utils/money";
 import { expectNoAxeViolations, expectNoPhysicalClasses, renderUi } from "@/test/render";
 import { Checkbox } from "./checkbox";
 import { CurrencyInput } from "./currency-input";
@@ -42,6 +43,23 @@ describe("CurrencyInput", () => {
     expect(input).toHaveValue("1,500.50");
     expectNoPhysicalClasses();
     await expectNoAxeViolations(container);
+  });
+
+  it("privacy mode shows the mask instead of the amount until the field is focused for editing", async () => {
+    window.localStorage.setItem("fd.privacy", "on");
+    const user = userEvent.setup();
+    function Filled() {
+      const [v, setV] = useState<number | null>(1500000);
+      return <><label htmlFor="amt">סכום</label><CurrencyInput id="amt" value={v} onValueChange={setV} /></>;
+    }
+    renderUi(<Filled />);
+    const input = screen.getByLabelText("סכום");
+    expect(input).toHaveValue(MASK);
+    await user.click(input);
+    expect(input).toHaveValue("15,000");
+    await user.tab();
+    expect(input).toHaveValue(MASK);
+    window.localStorage.clear();
   });
 
   it("reports malformed text as null (never 0) and marks the field invalid", async () => {

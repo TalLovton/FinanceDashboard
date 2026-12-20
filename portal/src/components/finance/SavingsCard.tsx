@@ -46,7 +46,15 @@ export function SavingsCard({ plan, loading, error }: SavingsCardProps) {
           <Row label={he.savings.progress}><Amount agorot={saved} /></Row>
           <Row label={he.savings.gap}><Amount agorot={plan?.savingsGap} /></Row>
         </dl>
+        <dl className="flex flex-col gap-2">
+          <Row label={he.savings.actualIncome}><Amount agorot={plan?.actualIncome} /></Row>
+          <Row label={he.savings.incomeVsPlan}>
+            {plan?.incomeVsPlan === null || plan?.incomeVsPlan === undefined ? <Amount agorot={null} /> : <Money agorot={plan.incomeVsPlan} explicitPlus />}
+          </Row>
+          <Row label={he.savings.surplus}><Amount agorot={plan?.accountingSurplus} /></Row>
+        </dl>
         <p className="text-caption text-fg-muted">{he.savings.caption}</p>
+        <p className="text-caption text-fg-muted">{he.savings.surplusNote}</p>
       </CardState>
     </Card>
   );

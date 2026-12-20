@@ -131,8 +131,9 @@ describe('FinanceDevApp', () => {
     });
     const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'contracts', 'owner-api.openapi.json'), 'utf-8'));
     const expected = Object.entries(spec.paths).flatMap(([p, ops]) => Object.keys(ops as object).map((m) => `${m.toUpperCase()} ${p}`)).sort();
-    expect(expected).toHaveLength(10); // 9 + POST /v1/imports/uploads (M4c)
+    expect(expected).toHaveLength(12); // 9 + POST /v1/imports/uploads (M4c) + GET /v1/export and GET /v1/plan/{month} (M5)
     expect(expected).toContain('POST /v1/imports/uploads');
+    expect(expected).toEqual(expect.arrayContaining(['GET /v1/export', 'GET /v1/plan/{month}']));
     const routes = Object.values(b.appT.findResources('AWS::ApiGatewayV2::Route'));
     expect(routes.map((r) => r.Properties.RouteKey).sort()).toEqual(expected);
     for (const r of routes) expect(r.Properties.AuthorizationType).toBe('JWT');
@@ -145,6 +146,23 @@ describe('FinanceDevApp', () => {
     });
     const api = Object.values(b.appT.findResources('AWS::ApiGatewayV2::Api'))[0].Properties;
     expect(api.CorsConfiguration.AllowOrigins).not.toContain('*');
+  });
+
+  test('CORS preflight allows every method and every header the contract uses (a browser on another origin)', () => {
+    const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'contracts', 'owner-api.openapi.json'), 'utf-8'));
+    const methods = new Set<string>();
+    const headers = new Set<string>(['authorization', 'content-type']);
+    for (const ops of Object.values(spec.paths) as Record<string, any>[]) {
+      for (const [m, op] of Object.entries(ops)) {
+        methods.add(m.toUpperCase());
+        for (const prm of (op as any).parameters ?? []) if (prm.in === 'header') headers.add(String(prm.name).toLowerCase());
+      }
+    }
+    expect([...headers]).toEqual(expect.arrayContaining(['if-match', 'idempotency-key']));
+    const api = Object.values(b.appT.findResources('AWS::ApiGatewayV2::Api'))[0].Properties.CorsConfiguration;
+    const allowedHeaders = (api.AllowHeaders as string[]).map((h) => h.toLowerCase());
+    for (const h of headers) expect(allowedHeaders).toContain(h);
+    for (const m of methods) expect(api.AllowMethods).toContain(m);
   });
 
   test('least privilege per function: no wildcard actions, no Scan, no secret access, scoped resources', () => {

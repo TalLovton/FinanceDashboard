@@ -1,4 +1,8 @@
+import { useState } from "react";
 import { maskId } from "@/components/finance";
+import { Button } from "@/design-system/primitives/button";
+import { exportFilename, saveBlob } from "@/services/download";
+import { api } from "@/services/endpoints";
 import { he } from "@/copy/he";
 import { Card } from "@/design-system/patterns";
 import { Badge } from "@/design-system/primitives/badge";
@@ -13,6 +17,17 @@ const APP_VERSION: string = import.meta.env.VITE_APP_VERSION ?? he.settingsPage.
 export default function SettingsPage() {
   const { theme, setTheme, privacy, setPrivacy } = useTheme();
   const { data } = useDashboardData();
+  const [exportState, setExportState] = useState<"idle" | "busy" | "done" | "failed">("idle");
+  const runExport = async (sourceId?: string) => {
+    setExportState("busy");
+    try {
+      const blob = await api.exportCsv({ sourceId });
+      saveBlob(blob, exportFilename(data?.asOf ?? new Date().toLocaleDateString("en-CA"), sourceId));
+      setExportState("done");
+    } catch {
+      setExportState("failed");
+    }
+  };
   return (
     <div className="flex max-w-xl flex-col gap-4">
       <Card title={he.settingsPage.appearance}>
@@ -47,6 +62,21 @@ export default function SettingsPage() {
           ))}
         </ul>
         <p className="flex items-center gap-2 text-body-sm">{he.settingsPage.bank}: <Badge variant="outline">{he.settingsPage.bankStatus}</Badge></p>
+      </Card>
+      <Card title={he.settingsPage.exportTitle}>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" disabled={exportState === "busy"} onClick={() => void runExport()}>{he.settingsPage.exportAll}</Button>
+          {(data?.sources ?? []).map((s) => (
+            <Button key={s.id} type="button" variant="secondary" disabled={exportState === "busy"} onClick={() => void runExport(s.id)}>
+              {he.settingsPage.exportSource} <bdi className="num">{maskId(s.id)}</bdi>
+            </Button>
+          ))}
+        </div>
+        <p className="text-caption text-fg-muted">{he.settingsPage.exportNote}</p>
+        <div aria-live="polite" className="text-body-sm">
+          {exportState === "busy" ? he.settingsPage.exporting : exportState === "done" ? he.settingsPage.exportDone : null}
+          {exportState === "failed" ? <span role="alert" className="text-danger">{he.settingsPage.exportFailed}</span> : null}
+        </div>
       </Card>
       <Card title={he.settingsPage.versions}>
         <dl className="flex flex-col gap-1 text-body-sm">

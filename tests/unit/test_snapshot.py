@@ -124,6 +124,32 @@ def test_trend_marks_partial_months_and_target(planned):
     assert months[MONTH]["expenseAgorot"] == EXPECTED["expense"]
 
 
+def test_trend_says_which_months_have_no_data_so_nobody_plots_them_as_zero(planned):
+    months = {r["month"]: r for r in snap(planned)["trend"]}
+    assert months["2026-09"]["hasData"] is False          # covered on paper, but no row exists: not a real zero
+    assert months["2026-09"]["partial"] is True            # (partial coverage is a separate fact)
+    assert all(months[m]["hasData"] is True for m in ("2026-10", "2026-11", MONTH))
+
+
+def test_a_month_with_only_pending_rows_has_no_plotted_data(repo, clock):
+    from datetime import date
+
+    from services.domain.ledger import commit_import
+    from services.domain.models import Status
+
+    from conftest import C1, preview_of, row
+    from services.domain.snapshot import build_snapshot
+    from services.domain.models import Source, SourceKind
+
+    commit_import(preview_of([row("p", day=date(2026, 11, 3), status=Status.PENDING),
+                              row("q", day=date(2026, 12, 3), amount=-500)]), repo, clock)
+    sources = {"C1": Source("C1", SourceKind.CARD, "card", "ILS")}
+    s = build_snapshot(repo, date(2026, 12, 15), "2026-12", sources=sources,
+                       coverage={"C1": (date(2026, 11, 1), date(2026, 12, 15))})
+    by = {t["month"]: t for t in s["trend"]}
+    assert by["2026-11"]["hasData"] is False and by["2026-12"]["hasData"] is True
+
+
 def test_sources_status(planned):
     ids = {r["id"] for r in snap(planned)["sources"]}
     assert ids == {"B1", "C1"}

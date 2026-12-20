@@ -7,7 +7,9 @@ export interface Bodies {
   "GET /v1/dashboard": Dashboard;
   "GET /v1/transactions": TransactionPage;
   "PATCH /v1/transactions/:id": Transaction;
+  "GET /v1/plan/:month": PlanOut;
   "PUT /v1/plan/:month": PlanOut;
+  "GET /v1/export": string;
   "POST /v1/imports": ImportCreated;
   "POST /v1/imports/uploads": UploadCreated;
   "POST /v1/imports/:id/preview": Preview;

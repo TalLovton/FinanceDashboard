@@ -29,6 +29,11 @@ def _expense_rows(txns, win, source_ids=None):
     return (t for t in _posted(txns, win, source_ids) if t.kind in (Kind.EXPENSE, Kind.REFUND))
 
 
+def has_posted_rows(txns: Iterable[StoredTransaction], win: Window, source_ids: set[str] | None = None) -> bool:
+    """True when at least one posted row falls in the window. A month without any is "no data", never a real 0."""
+    return any(True for _ in _posted(txns, win, source_ids))
+
+
 def expense_total(txns: Iterable[StoredTransaction], win: Window, source_ids: set[str] | None = None) -> int:
     """E: posted expenses minus refunds by posting date. Settlements, transfers and savings never count."""
     return -sum(t.amount_agorot for t in _expense_rows(txns, win, source_ids))

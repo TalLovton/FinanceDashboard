@@ -1,10 +1,8 @@
 """Owner API: a thin HTTP adapter over the domain. No business logic, no money math, no SQL in routes (D12)."""
-import hashlib
 import json
 import logging
 import os
 import re
-import secrets
 import time
 from dataclasses import replace
 from datetime import date
@@ -14,7 +12,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, UploadFile
 from fastapi import Path as PathParam
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from services.adapters.cloud_uploads import CONTENT_TYPES, MAX_UPLOAD_BYTES
@@ -22,6 +20,7 @@ from services.adapters.projection_store import ALL
 from services.domain import plan as plan_mod
 from services.domain.categorize import Category, apply_manual_override
 from services.domain.errors import FileImportError, PlanError
+from services.domain.export import EXPORT_MAX_ROWS, csv_lines, select_rows
 from services.domain.models import SourceKind
 from services.domain.periods import month_key
 from services.domain.snapshot import SnapshotFilters, build_snapshot
@@ -41,6 +40,8 @@ _SNAPSHOT_SCHEMA = json.loads((ROOT / "docs" / "contracts" / "dashboard-snapshot
 _SNAPSHOT_SCHEMA = {k: v for k, v in _SNAPSHOT_SCHEMA.items() if k not in ("$schema", "$id")}
 MONTH_RE = r"^\d{4}-(0[1-9]|1[0-2])$"
 ALLOWED_EXT = {".csv", ".xlsx"}
+TREND_MONTHS = {3, 6, 12}
+PLAN_VERSION_RE = re.compile(r'"?([0-9a-f]{16})"?')
 
 _ERR = {"model": sc.ErrorEnvelope}
 ERRORS = {400: _ERR, 401: _ERR, 404: _ERR, 409: _ERR, 412: _ERR, 413: _ERR, 422: _ERR, 501: _ERR}
@@ -64,7 +65,7 @@ def create_app(settings: Settings, backend: Backend | None = None) -> FastAPI:
     # ---- cross-cutting -------------------------------------------------------------------------------
     @app.middleware("http")
     async def trace_and_log(request: Request, call_next):
-        request.state.trace_id = secrets.token_hex(8)
+        request.state.trace_id = settings.trace_id()
         request.state.counts = {}
         started = time.perf_counter()
         try:
@@ -131,7 +132,10 @@ def create_app(settings: Settings, backend: Backend | None = None) -> FastAPI:
     @app.get("/v1/dashboard", responses={200: {"content": {"application/json": {"schema": _SNAPSHOT_SCHEMA}}},
                                          **_only(401, 409, 422)}, summary="Dashboard snapshot")
     async def get_dashboard(_: OwnerDep, month: Annotated[str | None, Query(pattern=MONTH_RE)] = None,
-                            sourceId: str | None = None, cardId: str | None = None, version: str | None = None):
+                            sourceId: str | None = None, cardId: str | None = None, version: str | None = None,
+                            months: Annotated[int | None, Query(description="Show only the latest 3, 6 or 12 trend months.")] = None):
+        if months is not None and months not in TREND_MONTHS:
+            raise ApiError(422, "INVALID_MONTHS", "months must be 3, 6 or 12.")
         if sourceId and cardId and sourceId != cardId:
             raise ApiError(422, "CONFLICTING_FILTERS", "sourceId and cardId must match when both are given.")
         source_id = sourceId or cardId
@@ -145,6 +149,8 @@ def create_app(settings: Settings, backend: Backend | None = None) -> FastAPI:
         snap = served_snapshot(month or current, source_id)
         if version is not None and version != snap["dataVersion"]:
             raise ApiError(409, "VERSION_MISMATCH", "The data changed since the version you hold.")
+        if months is not None:  # display window only: the server already ordered the trend and ended it at `month`
+            snap = {**snap, "trend": snap["trend"][-months:]}
         return JSONResponse(snap)
 
     @app.get("/v1/transactions", response_model=sc.TransactionPage, responses=_only(401, 422),
@@ -191,23 +197,65 @@ def create_app(settings: Settings, backend: Backend | None = None) -> FastAPI:
             repo.update(replace(fresh, revision=fresh.revision + 1))
         return txn_out(repo.get_by_id(id))
 
+    def plan_out(v) -> sc.PlanOut:
+        return sc.PlanOut(effectiveMonth=v.effective_month, plannedIncomeAgorot=v.planned_income_agorot,
+                          savingsTargetAgorot=v.savings_target_agorot, allowDeficit=v.allow_deficit,
+                          planVersion=plan_mod.plan_version(v))
+
+    @app.get("/v1/plan/{month}", response_model=sc.PlanOut, responses=_only(401, 404, 422),
+             summary="The plan in force for a month")
+    async def get_plan(month: Annotated[str, PathParam(pattern=MONTH_RE)], _: OwnerDep):
+        current = repo.plan_for_month(month)
+        if current is None:
+            raise ApiError(404, "PLAN_NOT_SET", "No plan applies to this month yet.")
+        return plan_out(current)
+
     @app.put("/v1/plan/{month}", response_model=sc.PlanOut, responses=_only(400, 401, 409, 422), summary="Set the plan")
     async def put_plan(month: Annotated[str, PathParam(pattern=MONTH_RE)], body: sc.PlanIn, request: Request,
-                       _: OwnerDep, idempotency_key: Annotated[str | None, Header()] = None):
+                       _: OwnerDep, idempotency_key: Annotated[str | None, Header()] = None,
+                       if_match: Annotated[str | None, Header()] = None):
         key = require_key(idempotency_key)
+        expected = None
+        if if_match is not None:
+            m = PLAN_VERSION_RE.fullmatch(if_match.strip())
+            if m is None:
+                raise ApiError(400, "INVALID_IF_MATCH", "If-Match must be the planVersion you read.")
+            expected = m.group(1)
 
         def handler() -> tuple[int, dict]:
+            if expected is not None:
+                current = repo.plan_for_month(month)
+                if current is None or plan_mod.plan_version(current) != expected:
+                    raise ApiError(409, "PLAN_VERSION_MISMATCH", "The plan changed; reload and retry.")
             try:
                 v = plan_mod.set_plan(repo, month, body.plannedIncomeAgorot, body.savingsTargetAgorot,
                                       body.allowDeficit)
             except PlanError as exc:
                 raise ApiError(422, "INVALID_PLAN", str(exc)) from exc
-            stamp = f"{v.effective_month}|{v.planned_income_agorot}|{v.savings_target_agorot}|{int(v.allow_deficit)}"
-            return 200, sc.PlanOut(effectiveMonth=v.effective_month, plannedIncomeAgorot=v.planned_income_agorot,
-                                   savingsTargetAgorot=v.savings_target_agorot, allowDeficit=v.allow_deficit,
-                                   planVersion=hashlib.sha256(stamp.encode()).hexdigest()[:16]).model_dump()
+            return 200, plan_out(v).model_dump()
 
         return run_idempotent(store, settings, key, "PUT", f"/v1/plan/{month}", body.model_dump(), handler)
+
+    @app.get("/v1/export", responses={200: {"description": "CSV file (UTF-8 with BOM)",
+                                            "content": {"text/csv": {"schema": {"type": "string"}}}},
+                                      **_only(401, 413, 422)}, summary="Export transactions as CSV")
+    async def export(request: Request, _: OwnerDep, date_from: Annotated[date | None, Query(alias="from")] = None,
+                     to: date | None = None, sourceId: str | None = None, format: str = "csv"):
+        if format != "csv":
+            raise ApiError(422, "UNSUPPORTED_FORMAT", "Only format=csv is supported.")
+        if date_from is not None and to is not None and date_from > to:
+            raise ApiError(422, "INVALID_RANGE", "from must not be after to.")
+        if sourceId is not None and sourceId not in settings.sources:
+            raise ApiError(422, "UNKNOWN_SOURCE", "Unknown source.")
+        rows = select_rows(repo.list_all(), date_from=date_from, date_to=to, source_id=sourceId)
+        if len(rows) > EXPORT_MAX_ROWS:
+            raise ApiError(413, "EXPORT_TOO_LARGE", "Too many rows; choose a shorter range or one source.")
+        request.state.counts["rows"] = len(rows)
+        name = f"finance-export-{(date_from or date.min).isoformat()}_{(to or date.max).isoformat()}.csv"
+        name = name.replace(date.min.isoformat(), "start").replace(date.max.isoformat(), "end")
+        return StreamingResponse(csv_lines(rows), media_type="text/csv; charset=utf-8",
+                                 headers={"Content-Disposition": f'attachment; filename="{name}"',
+                                          "Cache-Control": "no-store"})
 
     @app.post("/v1/imports/uploads", status_code=201, response_model=sc.UploadCreated,
               responses=_only(401, 409, 413, 422), summary="Start a presigned upload (cloud)")

@@ -111,7 +111,7 @@ export default function ImportsPage() {
           <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (sourceId && file) void flow.start(sourceId, file); }}>
             <label className="flex flex-col gap-1 text-body-sm">
               {he.importsPage.source}
-              <Select value={sourceId} onValueChange={setSourceId}>
+              <Select value={sourceId ?? ""} onValueChange={setSourceId}>
                 <SelectTrigger aria-label={he.importsPage.source} className="w-64"><SelectValue placeholder={he.importsPage.sourcePlaceholder} /></SelectTrigger>
                 <SelectContent>
                   {(data?.sources ?? []).map((s) => (

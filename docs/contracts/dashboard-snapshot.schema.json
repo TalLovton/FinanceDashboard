@@ -608,6 +608,9 @@
             ],
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "hasData": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -615,6 +618,7 @@
           "expenseAgorot",
           "incomeAgorot",
           "partial",
+          "hasData",
           "targetAgorot"
         ],
         "additionalProperties": false

@@ -92,3 +92,52 @@ def test_breakdown_hides_percent_when_expense_not_positive():
 def test_bank_balance_never_inferred(loaded):
     assert an.bank_balance(loaded.list_all()) is None
     assert EXPECTED["bankBalance"] is None
+
+
+# ---- M5 edge cases: cancellation, partial refund, savings withdrawal ----------------------------
+def test_full_cancellation_nets_the_month_to_zero(repo, clock):
+    from services.domain.ledger import commit_import
+
+    from conftest import preview_of
+
+    commit_import(preview_of([row("o", day=date(2026, 12, 2), amount=-8000),
+                              row("c", day=date(2026, 12, 4), kind=Kind.REFUND, amount=8000)]), repo, clock)
+    t = repo.list_all()
+    assert an.expense_total(t, month_window("2026-12", AS_OF)) == 0
+    assert an.category_breakdown(t, month_window("2026-12", AS_OF)) == []  # zero rows are not shown
+
+
+def test_partial_refund_next_month_reduces_only_that_month(repo, clock):
+    from services.domain.ledger import commit_import
+
+    from conftest import preview_of
+
+    commit_import(preview_of([row("o", day=date(2026, 11, 20), amount=-10000),
+                              row("r", day=date(2026, 12, 3), kind=Kind.REFUND, amount=2500)]), repo, clock)
+    t = repo.list_all()
+    assert an.expense_total(t, month_window("2026-11", AS_OF)) == 10000  # November is not rewritten
+    assert an.expense_total(t, month_window("2026-12", AS_OF)) == -2500
+
+
+def test_savings_withdrawal_reduces_confirmed_savings_and_is_not_income(repo, clock):
+    from services.domain.ledger import commit_import
+
+    from conftest import preview_of
+
+    commit_import(preview_of([row("s1", source=C1, kind=Kind.SAVINGS, amount=-200000, day=date(2026, 12, 2)),
+                              row("s2", source=C1, kind=Kind.SAVINGS, amount=50000, day=date(2026, 12, 9))]),
+                  repo, clock)
+    t = repo.list_all()
+    w = month_window("2026-12", AS_OF)
+    assert an.savings_confirmed(t, w) == 150000      # 2,000 saved, 500 withdrawn
+    assert an.actual_income(t, w) == 0               # a withdrawal is not income
+    assert an.expense_total(t, w) == 0               # and neither leg is an expense
+
+
+def test_savings_unknown_when_no_savings_row_was_ever_tracked(repo, clock):
+    from services.domain.ledger import commit_import
+
+    from conftest import preview_of
+
+    commit_import(preview_of([row("a", amount=-1000)]), repo, clock)
+    assert an.savings_confirmed(repo.list_all(), month_window("2026-12", AS_OF)) is None

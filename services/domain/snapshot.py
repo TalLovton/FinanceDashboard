@@ -133,6 +133,7 @@ def build_snapshot(
         p = repo.plan_for_month(m)
         trend.append({"month": m, "expenseAgorot": an.expense_total(txns, w, scope_ids),
                       "incomeAgorot": an.actual_income(txns, w), "partial": not window_ok(w),
+                      "hasData": an.has_posted_rows(txns, w, scope_ids),
                       "targetAgorot": None if p is None else p.planned_income_agorot - p.savings_target_agorot})
         m = prev_month(m)
     trend.reverse()

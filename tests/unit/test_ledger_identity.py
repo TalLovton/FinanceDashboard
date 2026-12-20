@@ -113,3 +113,15 @@ def test_internal_ids_are_uuid_and_raw_external_id_not_stored(repo, clock):
     t = repo.list_all()[0]
     uuid.UUID(t.id)
     assert "SECRET-EXT-ID" not in repr(t) and len(t.source_ref_hash) == 64
+
+
+def test_overlapping_week_import_adds_only_new_rows_and_updates_changed_ones(repo, clock):
+    first = [row(f"W{i}", day=date(2026, 12, i), amount=-100 * i) for i in range(1, 8)]          # days 1..7
+    commit_import(preview_of(first, sha="week1"), repo, clock)
+    overlap = [replace(r, amount_agorot=-9999) if r.external_id == "W6" else r for r in first[4:]]  # days 5..7, W6 changed
+    overlap += [row(f"W{i}", day=date(2026, 12, i), amount=-100 * i) for i in range(8, 11)]         # days 8..10 are new
+    res = commit_import(preview_of(overlap, sha="week2"), repo, clock)
+    assert (res.new, res.updated, res.unchanged) == (3, 1, 2)
+    rows = repo.list_all()
+    assert len(rows) == 10 and len({t.id for t in rows}) == 10
+    assert {t.amount_agorot for t in rows if t.txn_date == date(2026, 12, 6)} == {-9999}
